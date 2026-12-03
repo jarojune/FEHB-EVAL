@@ -252,6 +252,54 @@ class OverrideTests(unittest.TestCase):
         self.assertTrue(any("planYear must be 2026" in e for e in errors), errors)
 
 
+class SimplificationTests(unittest.TestCase):
+    def check(self, raw, details, note=None, confidence="high"):
+        t = parse_term(raw, details)
+        self.assertEqual(t["confidence"], confidence, (details, t["notes"]))
+        if note:
+            self.assertTrue(any(note in n for n in t["notes"]), (details, t["notes"]))
+        return t
+
+    def test_known_simplifications_carry_a_note(self):
+        self.check("$15 Copayment", "$15 for x-rays; $0 for labs", "Lab tests and X-rays")
+        self.check("$10 Copayment", "ForXRays:Copayment $20", "Lab tests and X-rays")
+        self.check("$20 Copayment", "per office visit for individual therapy; $10 per office visit for group therapy", "Group visits")
+        self.check("$30 Copayment", "$40 for a specialist, limited to 75 combined visits with occupational and speech therapies.",
+                   "primary care and specialist")
+        self.check("$30 Copayment", "$0 copay under age 18", "children")
+        self.check("$25 Copayment", "No cost when related to an accidental injury care received w/in 72 hours.", "accidental injury")
+        self.check("$75 Copayment", "in area / $100 out of area", "Out-of-area")
+        self.check("$7.50 Copayment", "$0 copay for services rendered in SALUS facility.", "specific facilities")
+        self.check("$350 Copayment", "per admission after deductible. Nothing for maternity care.", "Maternity stays")
+        self.check("10% Coinsurance", "of our allowance. Nothing for breast pump, supplies, and UV light box.", "specific items")
+
+    def test_lab_copay_next_to_coinsurance_stays_low(self):
+        self.check("20% Coinsurance", "($10 copay for lab)", confidence="low")
+
+    def test_wording_without_cost_effect(self):
+        for raw, det in [
+            ("$60 Copayment", "Prior authorization and/or quantity limits may apply. Your benefits/services may be denied."),
+            ("$15 Copayment", "Through American Specialty Health Providers Only"),
+            ("30% Coinsurance", "Based on semiprivate room rate; deductible applies; coinsurance applies to eligible charge"),
+            ("$125 Copayment", "per procedure per body part"),
+            ("Member Pays Nothing", "Other outpatient surgery costs is interpreted to mean any additional cost associated with "
+                                    "professional or other services. Member pays nothing for these additional items."),
+            ("$40 Copayment", "Specialist office visit. Same as any other covered condition"),
+            ("$500 Copayment", "Copayment is waived if inpatient admission occurs."),
+        ]:
+            self.check(raw, det)
+
+    def test_per_day_for_days_one_to_n(self):
+        for det in ("Per day for days 1-6", "$250 per day, days 1-6. Prior authorization required."):
+            t = self.check("$250 Copayment", det)
+            self.assertEqual((t["perDay"], t["capPerAdmission"]), (True, 1500))
+
+    def test_after_alone_and_typos_mean_deductible_applies(self):
+        self.assertEqual(self.check("$10 Copayment", "after")["deductible"], "applies")
+        self.assertEqual(self.check("$250", "after the deductilble.")["deductible"], "applies")
+        self.assertEqual(self.check("Member Pays Nothing", "Plan deductible is waived.")["deductible"], "waived")
+
+
 def _family(**kw):
     e = {"planId": "B6::hdhp", "network": "both", "limit": "deductible", "mode": "aggregate",
          "citation": {"document": "2027 Example brochure (RI 73-000)", "page": "27"}, "reviewed": "2026-12-03",
