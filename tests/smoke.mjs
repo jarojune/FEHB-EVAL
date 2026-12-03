@@ -73,6 +73,23 @@ await page.click("#detail-close");
 const boxes = page.locator("table.results tbody input[type=checkbox]");
 await boxes.nth(0).check(); await boxes.nth(1).check();
 if (!(await page.isVisible("#compare-section"))) fail("compare section hidden");
+// Split by person (issue #4): heavy Self & Family preset spread evenly, then all on Person 1.
+if (!(await page.isVisible("#split-controls"))) fail("split toggle hidden for Self & Family");
+await page.check("#in-split");
+const p1 = () => page.inputValue("#use-primaryCare-p1");
+if ((await p1()) !== "6" || (await page.inputValue("#use-primaryCare-p3")) !== "6") fail("even split should give 6 primary care visits each");
+if ((await page.textContent("#use-total-primaryCare")) !== "18") fail("household total missing");
+await page.selectOption("#in-split-fill", "person1");
+if ((await p1()) !== "18" || (await page.inputValue("#use-primaryCare-p2")) !== "0") fail("Person 1 fill did not move all use");
+if ((await page.getAttribute("button[data-preset=heavy]", "aria-pressed")) !== "true") fail("heavy preset should stay active after re-splitting");
+await page.fill("#use-specialist-p2", "3");
+if ((await page.textContent("#use-total-specialist")) !== String(24 + 3)) fail("household total did not update");
+await page.locator("table.results tbody tr").first().locator("button.linklike").click();
+if (!(await page.locator("#detail-body h3", { hasText: "By person" }).count())) fail("detail view lacks the per-person table");
+if (!/Embedded|Aggregate|Family amount only/.test(await page.textContent("#detail-body dl.facts"))) fail("detail view lacks the family-limit note");
+if (shots) await page.screenshot({ path: path.join(shots, "detail-split.png") });
+await page.click("#detail-close");
+if (shots) { await page.locator("table.use").first().scrollIntoViewIfNeeded(); await page.screenshot({ path: path.join(shots, "split.png") }); }
 // Share link round trip
 const hashUrl = await page.evaluate(() => { document.getElementById("btn-link").click(); return null; });
 await page.waitForTimeout(200);
@@ -84,6 +101,10 @@ await p2.goto(href);
 await p2.check("#ack");
 const enr = await p2.inputValue("#in-enrollment");
 if (enr !== "Self & Family") fail("scenario not restored from link: " + enr);
+if (!(await p2.isChecked("#in-split")) || (await p2.inputValue("#use-specialist-p2")) !== "3") fail("per-person counts not restored from link");
+await p2.selectOption("#in-enrollment", "Self");
+if (await p2.isVisible("#split-controls")) fail("split toggle should be hidden for Self");
+if ((await p2.inputValue("#use-specialist")) !== "27") fail("Self should show the household total");
 // CSV export
 const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#btn-csv")]);
 console.log("CSV download:", dl.suggestedFilename());

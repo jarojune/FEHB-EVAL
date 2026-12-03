@@ -120,6 +120,70 @@ def load(overrides_dir: str, year: int) -> tuple[list[dict], list[str]]:
     return entries, errors
 
 
+# ---- family limits -------------------------------------------------------------------
+# How a Self Plus One or Self and Family deductible or out-of-pocket maximum applies to each person.
+# The default (no entry) is "embedded": no one person pays more than the Self Only amount, and the
+# household stops at the family amount. An entry records a brochure that says otherwise.
+FAMILY_LIMITS = ("deductible", "oopMax", "rxOopMax")
+FAMILY_MODES = ("embedded", "aggregate")
+FAMILY_REQUIRED = ("planId", "network", "limit", "mode", "citation", "reviewed", "note")
+
+
+def load_family(overrides_dir: str, year: int) -> tuple[list[dict], list[str]]:
+    """Read and validate ``familyLimits`` from the override file. Returns (entries, errors)."""
+    path = os.path.join(overrides_dir, f"{year}.json")
+    if not os.path.exists(path):
+        return [], []
+    with open(path, encoding="utf-8") as f:
+        doc = json.load(f)
+    errors = []
+    seen = set()
+    entries = doc.get("familyLimits", [])
+    for i, o in enumerate(entries):
+        where = f"family limit #{i + 1} ({o.get('planId')}, {o.get('network')}, {o.get('limit')})"
+        missing = [k for k in FAMILY_REQUIRED if k not in o]
+        if missing:
+            errors.append(f"{where}: missing {', '.join(missing)}")
+            continue
+        extra = set(o) - set(FAMILY_REQUIRED) - {"perPerson", "reviewer"}
+        if extra:
+            errors.append(f"{where}: unexpected keys {', '.join(sorted(extra))}")
+        if o["network"] not in ("in", "out", "both"):
+            errors.append(f"{where}: network must be 'in', 'out' or 'both'")
+        if o["limit"] not in FAMILY_LIMITS:
+            errors.append(f"{where}: limit must be one of {', '.join(FAMILY_LIMITS)}")
+        if o["mode"] not in FAMILY_MODES:
+            errors.append(f"{where}: mode must be 'embedded' or 'aggregate'")
+        if "perPerson" in o and (o["mode"] != "embedded" or not _num(o["perPerson"]) or o["perPerson"] <= 0):
+            errors.append(f"{where}: perPerson must be a positive amount, and only with mode 'embedded'")
+        nets = ("in", "out") if o["network"] == "both" else (o["network"],)
+        for n in nets:
+            key = (o["planId"], n, o["limit"])
+            if key in seen:
+                errors.append(f"{where}: duplicate family limit for this plan, network and limit")
+            seen.add(key)
+        c = o["citation"]
+        if not isinstance(c, dict) or not c.get("document") or not c.get("page"):
+            errors.append(f"{where}: citation needs a document and page")
+        if not DATE_RX.match(str(o["reviewed"])):
+            errors.append(f"{where}: reviewed must be a YYYY-MM-DD date")
+        if "reviewer" in o and not str(o["reviewer"]).strip():
+            errors.append(f"{where}: reviewer, if given, must not be empty")
+        if not str(o["note"]).strip():
+            errors.append(f"{where}: note must explain the rule")
+    return entries, errors
+
+
+def family_rule(o: dict) -> dict:
+    """The compact rule stored with a plan's benefits."""
+    c = o["citation"]
+    rule = {"mode": o["mode"], "note": o["note"], "citation": c["document"] + ", page " + str(c["page"]),
+            "url": c.get("url", ""), "reviewed": o["reviewed"]}
+    if "perPerson" in o:
+        rule["perPerson"] = o["perPerson"]
+    return rule
+
+
 def index(entries: list[dict]) -> dict:
     return {(o["planId"], o["network"], o["field"]): o for o in entries}
 

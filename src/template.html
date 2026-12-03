@@ -54,19 +54,25 @@
       <button type="button" data-preset="heavy">Heavy year</button>
       <button type="button" data-preset="clear" class="secondary">Clear all</button>
     </div>
+    <div id="split-controls" class="split" hidden>
+      <label class="inline"><input type="checkbox" id="in-split"> Split use by person</label>
+      <span id="split-fill-field" class="field-inline" hidden><label for="in-split-fill">Presets and splitting</label>
+        <select id="in-split-fill"><option value="even">spread use evenly</option><option value="person1">put all use on Person 1</option></select></span>
+      <p class="hint"><span id="split-hint"></span> Most plans limit how much of the deductible and out-of-pocket maximum one person pays, and visit limits count per person, so who uses the care can change the cost.</p>
+    </div>
     <p id="use-note" class="status" role="status"></p>
     <p class="hint">Presets are illustrations, not predictions. They scale with enrollment type, except for hospital stays, surgeries and ER visits.</p>
     <div class="table-scroll">
       <table class="use">
         <caption>Medical services</caption>
-        <thead><tr><th scope="col">Service</th><th scope="col">Number per year</th><th scope="col">Unit</th><th scope="col">Assumed allowed charge ($)</th><th scope="col">Days per stay</th></tr></thead>
+        <thead><tr id="use-head"><th scope="col">Service</th><th scope="col">Number per year</th><th scope="col">Unit</th><th scope="col">Assumed allowed charge ($)</th><th scope="col">Days per stay</th></tr></thead>
         <tbody id="use-body"></tbody>
       </table>
     </div>
     <div class="table-scroll">
       <table class="use">
         <caption>Prescriptions</caption>
-        <thead><tr><th scope="col">Drug category</th><th scope="col">Fills per year</th><th scope="col">Assumed cost per fill ($)</th></tr></thead>
+        <thead><tr id="rx-head"><th scope="col">Drug category</th><th scope="col">Fills per year</th><th scope="col">Assumed cost per fill ($)</th></tr></thead>
         <tbody id="rx-body"></tbody>
       </table>
     </div>

@@ -110,7 +110,7 @@ The initial application will not:
 - Predict claim adjudication or model balance billing (it is flagged, not priced).
 - Calculate tax effects.
 - Show the government share of premiums.
-- Model Medicare coordination (deferred), out-of-network costs, or per-person (embedded) deductibles.
+- Model Medicare coordination (deferred) or out-of-network costs.
 - Compare plan years.
 - Request names, birth dates, diagnoses, medical record numbers, provider names or free-text health histories.
 - Replace plan brochures, carrier guidance or official FEHB resources.
@@ -372,6 +372,8 @@ For each category the most preferred label with a usable cost share is used; any
 
 Preventive visit, primary care, specialist, urgent care, ER visit, lab test or X-ray, CT/MRI/PET, physical / occupational / speech therapy, chiropractic, mental-health visit, mental-health inpatient stay, outpatient surgery, hospital admission with surgery, childbirth, durable medical equipment; prescriptions as fills per year in each drug category.
 
+For Self Plus One and Self & Family, an optional "Split use by person" switch replaces each count with Person 1, Person 2 and (Self & Family) everyone else together. No names or other identifying details are collected. Per-person deductibles, out-of-pocket maximums and visit limits then apply to each person (methodology §3.2).
+
 Composite services split their allowed charge across source columns: outpatient surgery 70 % facility / 30 % surgeon; hospital admission 80 % facility / 20 % surgeon; childbirth 60 % facility / 40 % professional.
 
 ### 10.3 Presets
@@ -446,7 +448,7 @@ Rules 2–6 are assumptions and are listed in the plan's breakdown.
 
 ### 12.4 Deductible amount
 
-The enrollment-type deductible is treated as a single household accumulator. "None" and "Not applicable" mean no deductible; a blank deductible is treated as none and listed as an assumption. Per-person (embedded) deductibles are not modeled.
+For Self Plus One and Self & Family, the enrollment-type deductible and out-of-pocket maximum are family amounts. Unless a reviewed brochure entry says otherwise, each is embedded: no one person pays more than the Self Only amount (methodology §3.2). With household counts, use is assumed to be spread evenly. "None" and "Not applicable" mean no deductible; a blank deductible is treated as none and listed as an assumption.
 
 ### 12.5 Member pays all charges
 
@@ -610,7 +612,7 @@ Displayed before results:
 - Results are estimates based on user-entered utilization and allowed-charge assumptions.
 - Provider participation and drug formulary status are not verified.
 - Coinsurance estimates depend on assumed allowed charges; balance billing is not included.
-- Deductibles are modeled for the household; per-person deductibles, claim order and some conditions are simplified.
+- Per-person deductibles and out-of-pocket maximums assume an even spread unless the user splits use by person; claim order and some conditions are simplified.
 - Only in-network benefits are estimated; Medicare coordination is not modeled.
 - Official plan brochures control when they differ from this tool.
 
@@ -634,7 +636,7 @@ Remaining (tracked as GitHub issues): cited allowed-charge table; manual review 
 
 ### Phase 4: Extended model
 
-Embedded per-person deductibles; visit limits; copay-plus-coinsurance terms; out-of-network estimates for PPO/POS; Medicare coordination; hosted deployment.
+Done: embedded per-person deductibles and out-of-pocket maximums (#4); visit limits and copay-plus-coinsurance terms (#5). Remaining: out-of-network estimates for PPO/POS; Medicare coordination; hosted deployment.
 
 ---
 

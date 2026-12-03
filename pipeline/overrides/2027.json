@@ -1,6 +1,6 @@
 {
   "planYear": 2027,
-  "about": "Reviewed corrections to benefit terms parsed from the OPM workbooks. See docs/overrides.md. Each entry's expect block must match the workbook text exactly; the build fails if it does not.",
+  "about": "Reviewed corrections to benefit terms parsed from the OPM workbooks. See docs/overrides.md. Each entry's expect block must match the workbook text exactly; the build fails if it does not. familyLimits records plans whose brochure says a family deductible or out-of-pocket maximum is not embedded at the Self Only amount (see docs/overrides.md).",
   "overrides": [
     {
       "planId": "44::high",
@@ -251,6 +251,93 @@
       "reviewed": "2026-12-03",
       "reviewer": "Claude Code (AI-assisted); page numbers confirmed by maintainer",
       "note": "Tier 3 non-preferred brand drugs: \"You pay 100% of all charges.\" Treated as not covered, so the cost does not count toward the out-of-pocket maximum."
+    }
+  ],
+  "familyLimits": [
+    {
+      "planId": "B6::hdhp",
+      "network": "both",
+      "limit": "deductible",
+      "mode": "aggregate",
+      "citation": {
+        "document": "2027 CareFirst BlueChoice brochure (RI 73-718)",
+        "page": "27",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-718.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "\"There is no individual deductible with family coverage. The family deductible must be reached before CareFirst pays benefits for covered services subject to the deductible for any member who has family coverage.\""
+    },
+    {
+      "planId": "34::hdhp",
+      "network": "both",
+      "limit": "deductible",
+      "mode": "aggregate",
+      "citation": {
+        "document": "2027 GEHA Benefit Plan brochure (RI 71-014)",
+        "page": "46",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-014.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "HDHP: \"The Self Plus One or the Self and Family deductible can be satisfied by one or more family members.\" Benefits begin for the family when combined expenses reach the Self Plus One or Self and Family limit; no individual limit is stated."
+    },
+    {
+      "planId": "WX::hdhpoption",
+      "network": "both",
+      "limit": "deductible",
+      "mode": "aggregate",
+      "citation": {
+        "document": "2027 SelectHealth brochure (RI 73-865)",
+        "page": "88",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-865.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "HDHP: \"The family deductible can be satisfied by one or more family members.\" No individual limit is stated for Self Plus One or Self and Family."
+    },
+    {
+      "planId": "V4::hdhp",
+      "network": "both",
+      "limit": "deductible",
+      "mode": "aggregate",
+      "citation": {
+        "document": "2027 UnitedHealthcare Insurance Company brochure (RI 73-891)",
+        "page": "22",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-891.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "HDHP: \"The full Self plus One or Self and Family deductible must be satisfied before the traditional medical plan benefits apply.\""
+    },
+    {
+      "planId": "47::consumerdrivenoption",
+      "network": "both",
+      "limit": "deductible",
+      "mode": "aggregate",
+      "citation": {
+        "document": "2027 APWU Health Plan brochure (RI 71-004)",
+        "page": "89",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-004.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Consumer Driven Option: Traditional Health Coverage begins after covered expenses total $4,400 for Self Plus One or Self and Family (the combination of expenses paid from the Personal Care Account and the net deductible). No individual limit is stated."
+    },
+    {
+      "planId": "UX::basicoption",
+      "network": "in",
+      "limit": "oopMax",
+      "mode": "embedded",
+      "perPerson": 6500,
+      "citation": {
+        "document": "2027 Medical Mutual of Ohio brochure (RI 73-017)",
+        "page": "23",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-017.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Basic Option: out-of-pocket maximum is \"$6,500 for Self Only, or $13,000 for Self Plus One or Self and Family enrollment\". The workbook's Self Only amount ($6,000) is the Standard Option's, so the brochure's $6,500 is used as the per-person limit."
     }
   ]
 }

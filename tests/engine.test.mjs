@@ -305,3 +305,108 @@ test("separate hospital deductible is paid once across services, then coinsuranc
 test("household size used for limits matches the preset household factor", () => {
   assert.deepEqual(E.PEOPLE_FOR_LIMITS, A.HOUSEHOLD_FACTOR);
 });
+
+// ---------------------------------------------------------------- per-person (embedded) limits (#4)
+// Self Plus One fixture: Self deductible $500 / OOP $1,000, family $1,000 / $2,000. Imaging is 20% after the deductible.
+function familyFixture({ rules = null, ded = [500, 1000], oop = [1000, 2000], services } = {}) {
+  const f = fixture({ ded: ded[0], oop: oop[0], services: services || { imaging: { scan: coins(0.2, { deductible: "applies" }) } } });
+  const b = f.plan.benefits.in;
+  b.financial["Self Plus One"] = Object.assign({}, b.financial.Self, { deductible: amt(ded[1]), oopMax: amt(oop[1]) });
+  f.plan.enrollments["Self Plus One"] = { code: "TT2", rates: { "NP Active": { Biweekly: 200 } } };
+  if (rules) b.familyLimits = rules;
+  return f;
+}
+const famInputs = (use, persons, extra = {}) => withAllowed(use, { imaging: 1000, physicalTherapy: 100 },
+  Object.assign({ enrollmentType: "Self Plus One" }, persons ? { persons } : {}, extra));
+const onePerson = (use) => [{ use, rx: {} }, { use: {}, rx: {} }];
+
+test("household counts assume an even spread: family deductible applies, results unchanged", () => {
+  const { data, plan } = familyFixture();
+  // 3 x $1,000: $1,000 family deductible, then 20% of $2,000.
+  const r = E.estimate(data, plan, famInputs({ imaging: 3 }), CATALOG);
+  assert.equal(r.medical, 1400);
+  assert.equal(r.limits.deductible.perPerson, 500);
+  assert.ok(r.assumptions.some((a) => /spread evenly over 2 people/.test(a) && /Split by person/.test(a)));
+});
+
+test("split by person: one person's deductible stops at the Self amount (embedded)", () => {
+  const { data, plan } = familyFixture();
+  // Person 1 has all 3 scans: $500 deductible, then 20% of $2,500 = $500.
+  const r = E.estimate(data, plan, famInputs({}, onePerson({ imaging: 3 })), CATALOG);
+  assert.equal(r.medical, 1000);
+  assert.deepEqual(r.byPerson.map((p) => p.cost), [1000, 0]);
+  assert.equal(r.byPerson[0].towardDeductible, 500);
+  assert.equal(r.lines[0].units, 3);
+});
+
+test("split by person: two people each meet their own deductible, then the family amount stops both", () => {
+  const { data, plan } = familyFixture({ ded: [700, 1000] });
+  // Person 1: $700 then 20% of $300 = $60. Person 2: family room $300 then 20% of $700 = $140.
+  const r = E.estimate(data, plan, famInputs({}, [{ use: { imaging: 1 }, rx: {} }, { use: { imaging: 1 }, rx: {} }]), CATALOG);
+  assert.deepEqual(r.byPerson.map((p) => p.towardDeductible), [700, 300]);
+  assert.equal(r.medical, 760 + 440);
+});
+
+test("aggregate deductible from a brochure rule: one person pays the whole family deductible", () => {
+  const { data, plan } = familyFixture({ oop: [5000, 10000], rules: { deductible: { mode: "aggregate", note: "n", citation: "c", url: "", reviewed: "2026-12-03" } } });
+  const r = E.estimate(data, plan, famInputs({}, onePerson({ imaging: 3 })), CATALOG);
+  assert.equal(r.medical, 1400);
+  assert.equal(r.limits.deductible.perPerson, null);
+  assert.equal(r.limits.deductible.mode, "aggregate");
+});
+
+test("embedded out-of-pocket maximum caps one person at the Self amount", () => {
+  const { data, plan } = familyFixture({ services: { imaging: { scan: coins(0.5, { deductible: "waived" }) } } });
+  // 5 x $1,000 at 50% = $2,500. One person: capped at $1,000. Household (even spread): capped at $2,000.
+  assert.equal(E.estimate(data, plan, famInputs({}, onePerson({ imaging: 5 })), CATALOG).medical, 1000);
+  assert.equal(E.estimate(data, plan, famInputs({ imaging: 5 }), CATALOG).medical, 2000);
+  // Two people: $1,000 each reaches the $2,000 family maximum.
+  const both = [{ use: { imaging: 3 }, rx: {} }, { use: { imaging: 3 }, rx: {} }];
+  assert.equal(E.estimate(data, plan, famInputs({}, both), CATALOG).medical, 2000);
+});
+
+test("a brochure per-person amount replaces the Self amount", () => {
+  const rule = { mode: "embedded", perPerson: 1500, note: "n", citation: "c", url: "", reviewed: "2026-12-03" };
+  const { data, plan } = familyFixture({ rules: { oopMax: rule }, services: { imaging: { scan: coins(0.5, { deductible: "waived" }) } } });
+  assert.equal(E.estimate(data, plan, famInputs({}, onePerson({ imaging: 5 })), CATALOG).medical, 1500);
+});
+
+test("visit limits count per person when split", () => {
+  const lim = { units: 20, group: null };
+  const { data, plan } = familyFixture({ services: { physicalTherapy: { visit: copay(30, { limit: lim }) } } });
+  // Household mode: limit 40 for two people, all 30 covered. One person with all 30: 10 over the limit.
+  assert.equal(E.estimate(data, plan, famInputs({ physicalTherapy: 30 }), CATALOG).medical, 900);
+  assert.equal(E.estimate(data, plan, famInputs({}, onePerson({ physicalTherapy: 30 })), CATALOG).medical, 20 * 30 + 10 * 100);
+});
+
+test("Self enrollment ignores per-person counts; presets in compare use household counts", () => {
+  const { data, plan } = familyFixture();
+  const r = E.estimate(data, plan, famInputs({ imaging: 1 }, onePerson({ imaging: 3 }), { enrollmentType: "Self" }), CATALOG);
+  assert.equal(r.medical, 500 + 0.2 * 500);
+  assert.equal(r.byPerson, undefined);
+  data.plans = [plan];
+  const rows = E.compare(data, Object.assign(famInputs({}, onePerson({ imaging: 3 })), { location: { state: "VA" } }), CATALOG,
+    { heavy: { use: { imaging: 3 }, rx: {} } });
+  assert.equal(rows[0].result.medical, 1000);
+  assert.equal(rows[0].presets.heavy, 5200 + 1400);
+});
+
+test("everyone else is treated as one person, with a note", () => {
+  const { data, plan } = familyFixture();
+  plan.benefits.in.financial["Self & Family"] = plan.benefits.in.financial["Self Plus One"];
+  plan.enrollments["Self & Family"] = { code: "TT3", rates: { "NP Active": { Biweekly: 300 } } };
+  const r = E.estimate(data, plan, famInputs({}, [{ use: {}, rx: {} }, { use: {}, rx: {} }, { use: { imaging: 3 }, rx: {} }], { enrollmentType: "Self & Family" }), CATALOG);
+  assert.equal(r.medical, 1000);
+  assert.ok(r.assumptions.some((a) => /Everyone else/.test(a)));
+});
+
+test("generated data: brochure family rules reach the engine", () => {
+  const plan = DATA.plans.find((p) => p.id === "B6::hdhp");
+  const lims = E.familyLimits(plan.benefits.in, "Self & Family");
+  assert.equal(lims.deductible.mode, "aggregate");
+  assert.equal(lims.deductible.perPerson, null);
+  assert.equal(lims.oopMax.mode, "embedded");
+  assert.equal(lims.oopMax.perPerson, plan.benefits.in.financial.Self.oopMax.value);
+  const ux = DATA.plans.find((p) => p.id === "UX::basicoption");
+  assert.equal(E.familyLimits(ux.benefits.in, "Self Plus One").oopMax.perPerson, 6500);
+});
