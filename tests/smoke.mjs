@@ -105,6 +105,15 @@ if (!(await p2.isChecked("#in-split")) || (await p2.inputValue("#use-specialist-
 await p2.selectOption("#in-enrollment", "Self");
 if (await p2.isVisible("#split-controls")) fail("split toggle should be hidden for Self");
 if ((await p2.inputValue("#use-specialist")) !== "27") fail("Self should show the household total");
+// Insufficient data: specialty drugs are "Not applicable" for some plans; they must not rank first.
+await p2.fill("#rx-specialty", "12");
+await p2.dispatchEvent("#rx-specialty", "input");
+await p2.dispatchEvent("#rx-specialty", "change");
+const notice = await p2.locator("#results .callout.bad").textContent().catch(() => "");
+if (!/insufficient data/.test(notice) || !/specialty drugs/.test(notice)) fail("no insufficient-data warning above the results: " + notice);
+const totals = await p2.$$eval("table.results tbody td.strong", (tds) => tds.map((t) => t.innerText));
+if (/Not ranked/.test(totals[0]) || !/Not ranked/.test(totals[totals.length - 1])) fail("unranked plans should be listed last");
+console.log("insufficient data:", notice.split(".")[0], "| last row:", totals[totals.length - 1].replace(/\n/g, " "));
 // CSV export
 const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#btn-csv")]);
 console.log("CSV download:", dl.suggestedFilename());

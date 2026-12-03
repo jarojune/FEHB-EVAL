@@ -508,7 +508,7 @@ Sorting is available on every column. Each row shows a confidence group:
 | Relies on assumptions | At least one low-confidence term or flag used. |
 | Insufficient data to rank | At least one unresolved term used (its cost is excluded). |
 
-Rows can be filtered by network type and plan type, and insufficient plans can be hidden.
+Insufficient plans are not ranked: they are listed after the ranked plans when sorting by a cost column, their totals show as "$X+" with "Not ranked", and a warning above the table names the missing benefits. Rows can be filtered by network type and plan type, and insufficient plans can be hidden.
 
 ---
 

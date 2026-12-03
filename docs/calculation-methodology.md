@@ -1,6 +1,6 @@
 # Calculation Methodology
 
-**Methodology version:** 1.5.1 · **Engine:** `src/engine.js` 1.3.0 · **Assumptions:** `src/assumptions.js` 2027.3
+**Methodology version:** 1.6.0 · **Engine:** `src/engine.js` 1.4.0 · **Assumptions:** `src/assumptions.js` 2027.3
 
 This document states exactly how the comparator turns source data and user inputs into numbers. Section numbers in brackets refer to `designdoc.md`.
 
@@ -113,6 +113,8 @@ FEP Standard Option, FEP Blue Focus and Baylor Scott & White (Standard and Basic
 | Higher confidence | no unresolved or low-confidence items |
 | Relies on assumptions | any low-confidence benefit term, inferred Rx OOP relationship, or flagged account contribution |
 | Insufficient data to rank | any unresolved item used by the scenario |
+
+An unresolved item's cost is left out of the total, so the total of an "Insufficient data" plan is a floor, not an estimate. These plans are not ranked: ranks and rank ranges count only the other plans. The results list them after the ranked plans whenever it is sorted by a cost column, shows their total as "$X+" with "Not ranked", marks the plan name, and puts a warning above the table naming the services with no usable benefit. In 2027 this happens mainly when the scenario includes specialty drugs, which 11 plan options list as "Not applicable".
 
 ### 7.1 Reviewed corrections (overrides)
 
@@ -240,5 +242,7 @@ Where the source gives a different cost share for part of a service, or for some
 - accidental injury care within 72 hours, which some plans cover in full;
 - maternity stays named in the general hospital admission field (the childbirth estimate uses the maternity fields);
 - specific items such as breast pumps or breast MRIs.
+
+When the source gives only a range ("Copays range from $30-$50 depending on the service"), the column mixes services priced differently. Until a brochure correction settles it, a copay range uses its high end and a mixed range ("$0 to 20%") keeps the main value; either way the term is low confidence. All 2027 ranges have brochure corrections.
 
 Wording with no effect on cost, such as prior-authorization reminders or "based on semiprivate room rate", is recognized and ignored. A few workbook typos (for example "deductilble") are corrected before parsing.

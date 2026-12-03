@@ -1746,6 +1746,225 @@
       "reviewed": "2026-12-03",
       "reviewer": "Claude Code (AI-assisted)",
       "note": "Surgical procedures: nothing after the deductible, except 20% of our allowance for physician services in an outpatient hospital or ambulatory surgery center. The estimate's outpatient surgery is at a facility, so the surgeon costs 20% after the deductible."
+    },
+    {
+      "planId": "B6::bluevalueplus",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "labs",
+      "expect": {
+        "raw": "$50 Copayment",
+        "details": "Copays range from $30-$50 depending on the service. Please see the FEHBP CareFirst BlueChoice Brochure for additional details."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 30
+      },
+      "citation": {
+        "document": "2027 CareFirst BlueChoice brochure (RI 73-718)",
+        "page": "37",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-718.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Blue Value Plus, office or freestanding setting, in-network: labs $30 copay (X-rays and other diagnostic services $50). The workbook's range ($30-$50) covers both."
+    },
+    {
+      "planId": "B6::bluevalueplus",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "xray",
+      "expect": {
+        "raw": "$50 Copayment",
+        "details": "Copays range from $30-$50 depending on the service. Please see the FEHBP CareFirst BlueChoice Brochure for additional details."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 50
+      },
+      "citation": {
+        "document": "2027 CareFirst BlueChoice brochure (RI 73-718)",
+        "page": "37",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-718.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Blue Value Plus, office or freestanding setting, in-network: X-rays and other diagnostic services $50 copay (labs $30)."
+    },
+    {
+      "planId": "B6::hdhp",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "labs",
+      "expect": {
+        "raw": "$35 Copayment",
+        "details": "Copays range from $0-$75 depending on the service. Please see the FEHBP CareFirst BlueChoice Brochure for additional details. $1,750/$3,500 Calendar Year Deductible"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 CareFirst BlueChoice brochure (RI 73-718)",
+        "page": "116",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-718.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "HDHP, office or freestanding setting, in-network: labs: deductible, then no copay."
+    },
+    {
+      "planId": "B6::hdhp",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "xray",
+      "expect": {
+        "raw": "$35 Copayment",
+        "details": "Copays range from $0-$75 depending on the service. Please see the FEHBP CareFirst BlueChoice Brochure for additional details. $1,750/$3,500 Calendar Year Deductible"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 35,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 CareFirst BlueChoice brochure (RI 73-718)",
+        "page": "116",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-718.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "HDHP, office or freestanding setting, in-network: X-rays and other diagnostic services: deductible, then $35."
+    },
+    {
+      "planId": "B6::hdhp",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., CT scans, MRIs, PET Scans)",
+      "expect": {
+        "raw": "$75 Copayment",
+        "details": "Copays range from $75-$125 depending on the service. Please see the FEHBP CareFirst BlueChoice Brochure for additional details. $1,750/$3,500 Calendar Year Deductible"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 75,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 CareFirst BlueChoice brochure (RI 73-718)",
+        "page": "116",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-718.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "HDHP specialty imaging (MRI, MRA, PET, CT), in-network: deductible, then $75. The workbook's range ($75-$125) is not in the brochure's in-network column."
+    },
+    {
+      "planId": "89::high",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "labs",
+      "expect": {
+        "raw": "$1 Copayment",
+        "details": "Services range from $0 to $1. $0 copay for services rendered in SALUS facility."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 1
+      },
+      "citation": {
+        "document": "2027 Triple-S Salud brochure (RI 73-016)",
+        "page": "27",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-016.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Network: $1.00 per laboratory test; $0 at SALUS Clinics (not assumed)."
+    },
+    {
+      "planId": "89::high",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "xray",
+      "expect": {
+        "raw": "$1 Copayment",
+        "details": "Services range from $0 to $1. $0 copay for services rendered in SALUS facility."
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 Triple-S Salud brochure (RI 73-016)",
+        "page": "27",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-016.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Network: nothing for X-rays and ultrasounds. The 20% in the workbook's range applies to sleep studies and some cardiovascular tests."
+    },
+    {
+      "planId": "89::high",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., CT scans, MRIs, PET Scans)",
+      "expect": {
+        "raw": "$0 Copayment",
+        "details": "Services range from $0 to 20%"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 Triple-S Salud brochure (RI 73-016)",
+        "page": "27",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-016.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Network: nothing for CT, MRI and MRA. The 20% in the workbook's range applies to sleep studies and some cardiovascular tests."
+    },
+    {
+      "planId": "87::highoption",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "labs",
+      "expect": {
+        "raw": "$0 Copayment",
+        "details": "Deductible may or may not apply; coinsurance applies to eligible charge"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 HMSA Plan brochure (RI 73-010)",
+        "page": "33",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-010.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High Option, Plan provider: nothing for blood tests, urinalysis and pathology."
+    },
+    {
+      "planId": "87::highoption",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "xray",
+      "expect": {
+        "raw": "$0 Copayment",
+        "details": "Deductible may or may not apply; coinsurance applies to eligible charge"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.2,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 HMSA Plan brochure (RI 73-010)",
+        "page": "33",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-010.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High Option, Plan provider: 20% of eligible charges for X-rays and ultrasounds. High Option has no deductible."
     }
   ],
   "familyLimits": [

@@ -507,6 +507,11 @@
     return rows
       .filter((r) => (!f.network || r.plan.networkType === f.network) && (!f.optionType || r.plan.optionType === f.optionType) && (!f.hideInsufficient || r.result.group !== "insufficient"))
       .sort((a, b) => {
+        // Unranked plans (insufficient data) stay after ranked ones when sorting by a cost, in either direction.
+        if (col.num) {
+          const ua = a.result.group === "insufficient", ub = b.result.group === "insufficient";
+          if (ua !== ub) return ua ? 1 : -1;
+        }
         const x = col.sort(a), y = col.sort(b);
         const c = typeof x === "string" ? x.localeCompare(y) : x - y;
         return c * state.sort.dir || a.result.total - b.result.total;
@@ -555,6 +560,7 @@
       const tags = h("span", { class: "tags" },
         h("span", { class: "tag" }, r.plan.networkType),
         h("span", { class: "tag" }, r.plan.optionType),
+        res.group === "insufficient" ? h("span", { class: "tag bad" }, "Insufficient data: not ranked") : null,
         r.availability.status === "maybe" ? h("span", { class: "tag warn" }, "May be available") : null,
         res.flags.balanceBilling ? h("span", { class: "tag" }, "Balance billing possible") : null);
       tbody.append(h("tr", { class: "grp-" + res.group },
@@ -562,8 +568,12 @@
         h("td", { class: "num" }, money(res.premium.annual), h("span", { class: "sub" }, money2(res.premium.perPeriod) + " × " + res.premium.periods)),
         h("td", { class: "num" }, money(res.medical + res.rx)),
         h("td", { class: "num" }, res.hsaCredit ? "−" + money(res.hsaCredit) + " HSA" : res.hraCredit ? "−" + money(res.hraCredit) + " HRA" : "—"),
-        h("td", { class: "num strong" }, money(res.total), h("span", { class: "sub" }, "Rank #" + r.rank)),
-        h("td", { class: "num" }, money(r.rangeLow) + " – " + money(r.rangeHigh), h("span", { class: "sub" }, r.rankMin === r.rankMax ? "Rank steady" : "Rank #" + r.rankMin + "–#" + r.rankMax)),
+        r.rank === null
+          ? h("td", { class: "num strong unranked" }, money(res.total) + "+",
+            h("span", { class: "sub bad" }, "Not ranked: " + res.unresolved.length + " cost" + (res.unresolved.length === 1 ? "" : "s") + " unknown"))
+          : h("td", { class: "num strong" }, money(res.total), h("span", { class: "sub" }, "Rank #" + r.rank)),
+        h("td", { class: "num" }, money(r.rangeLow) + " – " + money(r.rangeHigh),
+          h("span", { class: "sub" }, r.rank === null ? "Not ranked" : r.rankMin === r.rankMax ? "Rank steady" : "Rank #" + r.rankMin + "–#" + r.rankMax)),
         h("td", { class: "num" }, money(r.presets.light)),
         h("td", { class: "num" }, money(r.presets.heavy)),
         h("td", { class: "num" }, res.worstCase === null ? "Not bounded by available data" : money(res.worstCase)),
@@ -573,6 +583,16 @@
       ));
     }
     table.append(tbody);
+    const unrankedRows = list.filter((r) => r.result.group === "insufficient");
+    const unranked = unrankedRows.length;
+    if (unranked) {
+      const missing = Array.from(new Set(unrankedRows.flatMap((r) => r.result.unresolved.map((u) => u.split(":")[0]))));
+      wrap.append(h("p", { class: "callout bad", role: "note" },
+        h("strong", null, unranked + " plan" + (unranked === 1 ? " has" : "s have") + " insufficient data. "),
+        "The source data has no usable benefit for " + missing.join(", ").toLowerCase() + " in your scenario, so " +
+        (unranked === 1 ? "its total leaves" : "their totals leave") + " that cost out and may be far too low. " + (unranked === 1 ? "It is" : "They are") +
+        " listed after the ranked plans, marked \u201cNot ranked\u201d. Open a plan to see which costs are unknown, or use \u201cHide plans with insufficient data\u201d above."));
+    }
     const box = h("div", { id: "results-scroll", class: "table-scroll results-scroll", tabindex: "0", role: "region", "aria-label": "Results table (scrolls in both directions)" }, table);
     wrap.append(box);
     if (keep) { box.scrollLeft = keep.left; box.scrollTop = keep.top; }
@@ -709,7 +729,7 @@
       ["Est. medical cost", (r) => money(r.result.medical)],
       ["Est. drug cost", (r) => money(r.result.rx)],
       ["Account credit", (r) => money(r.result.hsaCredit + r.result.hraCredit)],
-      ["Net estimate", (r) => money(r.result.total)],
+      ["Net estimate", (r) => r.rank === null ? money(r.result.total) + "+ (not ranked: " + r.result.unresolved.length + " unknown)" : money(r.result.total)],
       ["If charges are ±50%", (r) => money(r.rangeLow) + " – " + money(r.rangeHigh)],
       ["Light year", (r) => money(r.presets.light)],
       ["Heavy year", (r) => money(r.presets.heavy)],

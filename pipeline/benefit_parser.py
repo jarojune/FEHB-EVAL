@@ -40,6 +40,8 @@ _RE_PER_DAY = re.compile(r"per day|/\s*day\b", re.I)
 # Also "$250 per day, days 1-6" and "Per day for days 1-6".
 _RE_PER_DAY_DAYS = re.compile(
     r"(?:per day|/\s*day)\b(?:[^.;$]{0,25}?up\s*to\s+(\d+)\s+days|[,;]?\s*(?:for )?days\s*1\s*-\s*(\d+))", re.I)
+# "Copays range from $30-$50", "Services range from $0 to $1", "Services range from $0 to 20%".
+_RE_RANGE = re.compile(r"(?:copays?|services|costs?) ranges? from \$([\d,]+)\s*(?:-|to)\s*\$?([\d,]+)(%)?(?: depending on the service)?", re.I)
 _RE_BALANCE = re.compile(r"difference between|billed (?:amount|charges)|balance bill", re.I)
 _RE_NO_OON = re.compile(r"(?:not|n't) offer (?:any )?out[- ]of[- ]network|no out[- ]of[- ]network benefits", re.I)
 _RE_WAIVED_IF_ADMITTED = re.compile(
@@ -143,6 +145,7 @@ _BENIGN = [
     re.compile(p, re.I)
     for p in [
         r"based on semi-?private room rate",  # before "semiprivate" below, which would leave "based on"
+        r"please see the [^.]*brochure for (?:additional|more) (?:details|information)",
         r"of (?:our |the )?plan\s*allowan\s*ce",
         r"of (?:our |the )?(?:plan'?s? )?allowance",
         r"per (?:office |specialty care office |specialist |primary care )?visit",
@@ -412,6 +415,22 @@ def parse_term(value, details=None) -> dict:
         term["notes"].append("Cost share differs for primary care and specialist providers; the estimate uses the source value")
         recognized = True
         residual = _RE_PCP_SPEC.sub(" ", residual)
+
+    # A range of copays ("Copays range from $30-$50 depending on the service") means the column mixes services
+    # priced differently. Until a brochure override settles it, use the high end and keep the term low confidence.
+    m = _RE_RANGE.search(low)
+    if m:
+        lo, hi, pct = m.group(1), m.group(2), m.group(3)
+        if term["type"] in ("copay", "nothing") and not pct:
+            hi_amt = _money(hi)
+            if hi_amt > (term["amount"] or 0):
+                term["type"], term["amount"] = "copay", hi_amt
+            term["notes"].append(f"The source gives a range (${lo}-${hi}); the estimate uses the high end until the brochure is reviewed")
+        else:
+            term["notes"].append(f"The source gives a range ({m.group(0).split('from', 1)[-1].strip()}); the estimate uses the main value")
+        term["confidence"] = "low"
+        recognized = True
+        residual = residual.replace(m.group(0), " ")
 
     if _RE_CHILDREN.search(low):
         term["notes"].append("Lower cost sharing for children is not modeled; the estimate uses the adult amount")

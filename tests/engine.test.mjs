@@ -324,6 +324,22 @@ test("0% coinsurance with a separate hospital deductible costs only the deductib
   assert.equal(r.medical, 500);
 });
 
+test("plans with unresolved terms are not ranked and do not displace ranked plans", () => {
+  const mk = (id, premium, specialty) => {
+    const { plan } = fixture({ rx: specialty ? { specialty: { tier: 4, label: "Specialty", term: specialty } } : {} });
+    plan.id = id;
+    plan.enrollments.Self.rates["NP Active"].Biweekly = premium;
+    return plan;
+  };
+  const na = { raw: "Not applicable", type: "not_applicable" };
+  const data = { terms: [], periodsPerYear: { Biweekly: 26 }, plans: [mk("A", 100, coins(0.3)), mk("B", 50, na), mk("C", 120, coins(0.3))] };
+  const rows = E.compare(data, inputs({}, { specialty: 1 }), CATALOG);
+  const byId = Object.fromEntries(rows.map((r) => [r.plan.id, r]));
+  assert.equal(byId.B.result.group, "insufficient");
+  assert.deepEqual([byId.A.rank, byId.B.rank, byId.C.rank], [1, null, 2]);
+  assert.equal(byId.B.rankMin, null);
+});
+
 test("household size used for limits matches the preset household factor", () => {
   assert.deepEqual(E.PEOPLE_FOR_LIMITS, A.HOUSEHOLD_FACTOR);
 });
