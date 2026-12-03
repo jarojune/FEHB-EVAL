@@ -222,7 +222,7 @@
       state.location.zip = v.length === 5 ? v : "";
       update();
     });
-    $("in-enrollment").addEventListener("change", (e) => { state.enrollmentType = e.target.value; update(); });
+    $("in-enrollment").addEventListener("change", (e) => changeEnrollment(e.target.value));
     $("in-rate").addEventListener("change", (e) => { state.rateCategory = e.target.value; renderCircumstances(); update(); });
     $("in-frequency").addEventListener("change", (e) => { state.frequency = e.target.value; update(); });
   }
@@ -262,6 +262,41 @@
         h("td", null, numInput("rxcost-" + r.key, state.rxCost[r.key], r.label + ": assumed cost per fill", (n) => { state.rxCost[r.key] = n; }, { money: true, decimal: true, max: 1000000 })),
       ));
     }
+  }
+
+  const PRESET_NAMES = ["light", "typical", "heavy"];
+  const sameCounts = (a, b) => Object.keys(b).every((k) => (a[k] || 0) === (b[k] || 0)) && Object.keys(a).every((k) => (a[k] || 0) === (b[k] || 0));
+  const isEmpty = () => A.SERVICES.every((s) => !state.use[s.key]) && A.RX.every((r) => !state.rx[r.key]);
+
+  /** Name of the preset the current counts equal for an enrollment type, or null if the user edited them. */
+  function activePreset(enrollmentType) {
+    if (isEmpty()) return "clear";
+    return PRESET_NAMES.find((n) => {
+      const p = A.presetFor(n, enrollmentType);
+      return sameCounts(state.use, p.use) && sameCounts(state.rx, p.rx);
+    }) || null;
+  }
+
+  function syncPresetUi() {
+    const active = activePreset(state.enrollmentType);
+    document.querySelectorAll("[data-preset]").forEach((b) => b.setAttribute("aria-pressed", String(b.getAttribute("data-preset") === active)));
+    const note = $("use-note");
+    if (active && active !== "clear") note.textContent = "Showing the " + A.PRESETS[active].label.toLowerCase() + " for " + state.enrollmentType + ". Counts rescale automatically if you change enrollment type.";
+    else if (active === "clear") note.textContent = "";
+    else note.textContent = "You've edited these counts, so they won't rescale when you change enrollment type. Choose a preset to start over.";
+  }
+
+  function changeEnrollment(next) {
+    const preset = activePreset(state.enrollmentType);
+    state.enrollmentType = next;
+    if (preset && preset !== "clear") {
+      const p = A.presetFor(preset, next);
+      state.use = p.use;
+      state.rx = p.rx;
+      renderUse();
+      announce(A.PRESETS[preset].label + " counts updated for " + next);
+    }
+    update();
   }
 
   function loadPreset(name) {
@@ -305,6 +340,7 @@
   }
 
   function update() {
+    syncPresetUi();
     const loc = state.location;
     const status = $("eligible-status");
     if (!loc.state) {
@@ -338,6 +374,8 @@
   }
 
   function renderResults() {
+    const prevScroll = $("results-scroll");
+    const keep = prevScroll ? { left: prevScroll.scrollLeft, top: prevScroll.scrollTop } : null;
     const wrap = clear($("results"));
     $("results-actions").hidden = !rows.length || !state.acknowledged;
     if (!state.acknowledged) {
@@ -354,10 +392,10 @@
       h("caption", null, "Estimated " + DATA.meta.planYear + " annual cost, " + state.enrollmentType + ", " + (RATE_LABELS[state.rateCategory] || state.rateCategory) +
         ". Showing " + list.length + " of " + rows.length + " plans. Lower is better."),
     );
-    const headRow = h("tr", null, h("th", { scope: "col" }, h("span", { class: "sr-only" }, "Select for comparison")));
+    const headRow = h("tr");
     for (const c of COLUMNS) {
       const active = state.sort.key === c.key;
-      headRow.append(h("th", { scope: "col", class: c.num ? "num" : null, "aria-sort": active ? (state.sort.dir > 0 ? "ascending" : "descending") : "none" },
+      headRow.append(h("th", { scope: "col", class: c.num ? "num" : c.key === "plan" ? "plan-col" : null, "aria-sort": active ? (state.sort.dir > 0 ? "ascending" : "descending") : "none" },
         h("button", { type: "button", class: "sort", onclick: () => {
           state.sort = { key: c.key, dir: active ? -state.sort.dir : 1 };
           renderResults();
@@ -380,8 +418,7 @@
         r.availability.status === "maybe" ? h("span", { class: "tag warn" }, "May be available") : null,
         res.flags.balanceBilling ? h("span", { class: "tag" }, "Balance billing possible") : null);
       tbody.append(h("tr", { class: "grp-" + res.group },
-        h("td", null, cb),
-        h("th", { scope: "row" }, name, h("span", { class: "code" }, "Enrollment code " + res.premium.enrollmentCode), tags),
+        h("th", { scope: "row", class: "plan-col" }, h("span", { class: "plan-name" }, cb, name), h("span", { class: "code" }, "Enrollment code " + res.premium.enrollmentCode), tags),
         h("td", { class: "num" }, money(res.premium.annual), h("span", { class: "sub" }, money2(res.premium.perPeriod) + " × " + res.premium.periods)),
         h("td", { class: "num" }, money(res.medical + res.rx)),
         h("td", { class: "num" }, res.hsaCredit ? "−" + money(res.hsaCredit) + " HSA" : res.hraCredit ? "−" + money(res.hraCredit) + " HRA" : "—"),
@@ -396,7 +433,9 @@
       ));
     }
     table.append(tbody);
-    wrap.append(h("div", { class: "table-scroll", tabindex: "0", role: "region", "aria-label": "Results table" }, table));
+    const box = h("div", { id: "results-scroll", class: "table-scroll results-scroll", tabindex: "0", role: "region", "aria-label": "Results table (scrolls in both directions)" }, table);
+    wrap.append(box);
+    if (keep) { box.scrollLeft = keep.left; box.scrollTop = keep.top; }
     renderCompare();
   }
 
