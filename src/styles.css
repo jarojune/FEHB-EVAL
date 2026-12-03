@@ -118,8 +118,16 @@ footer.site { color: var(--muted); font-size: .85rem; padding-bottom: 32px; }
   body { background: #fff; color: #000; }
   .skip, .no-print, .btn-row, .toolbar, input[type="checkbox"], #detail { display: none !important; }
   section.step, section.notice { border: 0; padding: 0; }
-  .table-scroll { overflow: visible; }
+  .table-scroll, .results-scroll { overflow: visible; max-height: none; border: 0; }
+  table.results .plan-col { position: static; box-shadow: none; }
   thead th { position: static; }
 }
-table.results tbody th[scope="row"] { min-width: 240px; }
+/* Results: a bounded scroll box keeps the horizontal scrollbar on screen; header row and plan column stay put. */
+.results-scroll { max-height: min(75vh, 900px); overflow: auto; border: 1px solid var(--border); border-radius: 6px; }
+.results-scroll thead th { z-index: 2; }
+table.results .plan-col { position: sticky; left: 0; background: var(--surface); min-width: 260px; max-width: 320px; box-shadow: 1px 0 0 var(--border); z-index: 1; }
+table.results thead th.plan-col { background: var(--stripe); z-index: 3; }
+table.results .plan-name { display: flex; gap: 8px; align-items: flex-start; }
+table.results .plan-name input { margin-top: 4px; flex: none; }
+button[data-preset][aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent-text), 0 0 0 2px var(--accent); font-weight: 700; }
 table.results td.num { min-width: 96px; }

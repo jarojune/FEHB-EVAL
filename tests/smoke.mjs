@@ -30,7 +30,38 @@ const rowCount = await page.locator("table.results tbody tr").count();
 console.log("result rows:", rowCount);
 if (rowCount < 5) fail("too few results");
 await page.click("button[data-preset=heavy]");
+if ((await page.inputValue("#use-primaryCare")) !== "6") fail("heavy preset for Self should have 6 primary care visits");
 await page.selectOption("#in-enrollment", "Self & Family");
+// Preset counts rescale with enrollment type (x3 for Self & Family; admissions don't scale).
+if ((await page.inputValue("#use-primaryCare")) !== "18") fail("preset did not rescale for Self & Family");
+if ((await page.inputValue("#use-inpatientAdmission")) !== "1") fail("admissions should not scale");
+if ((await page.getAttribute("button[data-preset=heavy]", "aria-pressed")) !== "true") fail("heavy preset not marked active");
+await page.selectOption("#in-enrollment", "Self Plus One");
+if ((await page.inputValue("#use-primaryCare")) !== "12") fail("preset did not rescale for Self Plus One");
+// Edited counts are left alone.
+await page.fill("#use-specialist", "5");
+await page.selectOption("#in-enrollment", "Self");
+if ((await page.inputValue("#use-specialist")) !== "5") fail("edited counts should not be rescaled");
+if (!/edited/.test(await page.textContent("#use-note"))) fail("missing edited-counts note");
+await page.click("button[data-preset=heavy]");
+await page.selectOption("#in-enrollment", "Self & Family");
+// The results table scrolls inside a bounded box, so its horizontal scrollbar is on screen.
+const box = page.locator("#results-scroll");
+await box.scrollIntoViewIfNeeded();
+const geo = await box.evaluate((el) => {
+  el.scrollIntoView({ block: "start" });
+  const r = el.getBoundingClientRect();
+  const before = el.querySelector("tbody th.plan-col").getBoundingClientRect().left;
+  el.scrollLeft = 400;
+  const after = el.querySelector("tbody th.plan-col").getBoundingClientRect().left;
+  const out = { bottom: r.bottom, vh: window.innerHeight, wide: el.scrollWidth > el.clientWidth, tall: el.scrollHeight > el.clientHeight, before, after };
+  el.scrollLeft = 0;
+  return out;
+});
+console.log("results box:", JSON.stringify(geo));
+if (geo.bottom > geo.vh + 1) fail("results box taller than the viewport; horizontal scrollbar would be off screen");
+if (!geo.tall) fail("expected the results box to scroll vertically");
+if (geo.wide && Math.abs(geo.before - geo.after) > 1) fail("plan column did not stay in place while scrolling sideways");
 const firstTotal = await page.locator("table.results tbody tr").first().locator("td.strong").textContent();
 console.log("cheapest family/heavy:", firstTotal);
 // Detail dialog
