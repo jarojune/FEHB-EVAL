@@ -135,6 +135,21 @@ test("presets scale by household except big events", () => {
   assert.equal(p.use.inpatientAdmission, 1);
 });
 
+test("presets split diagnostic tests into labs and X-rays (light 1+0, typical 3+1, heavy 10+2)", () => {
+  const n = (name) => { const u = A.presetFor(name, "Self").use; return [u.labs, u.xray || 0]; };
+  assert.deepEqual([n("light"), n("typical"), n("heavy")], [[1, 0], [3, 1], [10, 2]]);
+});
+
+test("lab and X-ray terms are priced separately (FEP Blue Focus: first 10 labs $0)", () => {
+  const plan = findPlan("13", "FEP Blue Focus");
+  const r = E.estimate(DATA, plan, Object.assign({ enrollmentType: "Self", rateCategory: "NP Active", frequency: "Biweekly",
+    use: { labs: 10, xray: 2 }, rx: {}, allowed: { labs: 33, xray: 318 }, days: {}, rxCost: {} }), CATALOG);
+  const line = (k) => r.lines.find((l) => l.service === k);
+  assert.equal(line("labs").memberCost, 0);
+  // 2 X-rays at $318 go toward the $1,000 deductible.
+  assert.equal(line("xray").memberCost, 636);
+});
+
 // ---------------------------------------------------------------- golden tests on real data
 const findPlan = (code, option) => DATA.plans.find((p) => p.planCode === code && p.optionName === option);
 

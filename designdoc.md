@@ -370,7 +370,7 @@ For each category the most preferred label with a usable cost share is used; any
 
 ### 10.2 Utilization (household totals per year)
 
-Preventive visit, primary care, specialist, urgent care, ER visit, lab test or X-ray, CT/MRI/PET, physical / occupational / speech therapy, chiropractic, mental-health visit, mental-health inpatient stay, outpatient surgery, hospital admission with surgery, childbirth, durable medical equipment; prescriptions as fills per year in each drug category.
+Preventive visit, primary care, specialist, urgent care, ER visit, lab test, X-ray or ultrasound, CT/MRI/PET, physical / occupational / speech therapy, chiropractic, mental-health visit, mental-health inpatient stay, outpatient surgery, hospital admission with surgery, childbirth, durable medical equipment; prescriptions as fills per year in each drug category.
 
 For Self Plus One and Self & Family, an optional "Split use by person" switch replaces each count with Person 1, Person 2 and (Self & Family) everyone else together. No names or other identifying details are collected. Per-person deductibles, out-of-pocket maximums and visit limits then apply to each person (methodology §3.2).
 

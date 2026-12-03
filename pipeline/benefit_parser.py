@@ -478,6 +478,54 @@ RX_LABEL_PREFERENCE = [
 ]
 
 
+# ---- lab tests vs X-rays -----------------------------------------------------------------
+# OPM's "Diagnostic Tests" column covers both lab tests and X-rays/ultrasounds. Some plans state a
+# different cost share for one of them in the details text; the main value is then the other one.
+_RE_XRAY_SHARE = re.compile(
+    r"(\$[\d,]+|nothing)\s*(?:copay(?:ment)?\s*)?(?:per (?:visit|procedure)\s*)?(?:for\s*)?x-?rays?\b"
+    r"(?:,? ultrasound,? ekg/eeg/echo)?(?: per department visit)?|forxrays:?\s*copayment\s*(\$[\d,]+)", re.I)
+_RE_LAB_SHARE = re.compile(
+    r"(\$[\d,]+|nothing)\s*(?:for\s*)?(?:routine\s*)?(?:labs?\b|blood tests? and urinalysis)|"
+    r"\(?member pays (nothing) for lab\)?|\(?(\$[\d,]+) copay for lab\)?", re.I)
+
+
+def _share_term(base: dict, amount: float, which: str) -> dict:
+    t = dict(base)
+    t.update({"amount": None, "rate": None, "perDay": False, "capPerAdmission": None, "deductible": "unspecified",
+              "minPerUnit": None, "maxPerUnit": None, "plusCopay": None, "after": None})
+    if amount == 0:
+        t["type"] = "nothing"
+    else:
+        t["type"], t["amount"] = "copay", amount
+    t["notes"] = list(base["notes"]) + [f"{which} cost share taken from the source details"]
+    return t
+
+
+def split_lab_xray(value, details) -> dict | None:
+    """Separate lab-test and X-ray cost shares from one Diagnostic Tests entry.
+
+    Returns {"labs": term, "xray": term}, or None when the source gives one cost share for both.
+    The service the details name gets the stated amount; the other keeps the main value.
+    """
+    det = clean(details)
+    if not det:
+        return None
+    mx, ml = _RE_XRAY_SHARE.search(det), _RE_LAB_SHARE.search(det)
+    if not mx and not ml:
+        return None
+    rest = det
+    for m in (mx, ml):
+        if m:
+            rest = rest.replace(m.group(0), " ")
+    rest = re.sub(r"^[\s;,.]+|[\s;,.]+$", "", re.sub(r"\s*[;,]\s*(?=[;,]|$)", "", rest))
+    base = parse_term(value, rest)
+    base["details"] = det
+    amt = lambda m: next(0.0 if g.lower() == "nothing" else _money(g.lstrip("$")) for g in m.groups() if g)
+    labs = _share_term(base, amt(ml), "Lab test") if ml else base
+    xray = _share_term(base, amt(mx), "X-ray") if mx else base
+    return {"labs": labs, "xray": xray}
+
+
 def parse_rx_tier(raw) -> dict | None:
     s = clean(raw)
     if not s:

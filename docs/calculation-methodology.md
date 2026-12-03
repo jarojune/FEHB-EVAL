@@ -1,6 +1,6 @@
 # Calculation Methodology
 
-**Methodology version:** 1.4.3 · **Engine:** `src/engine.js` 1.3.0 · **Assumptions:** `src/assumptions.js` 2027.2
+**Methodology version:** 1.5.0 · **Engine:** `src/engine.js` 1.3.0 · **Assumptions:** `src/assumptions.js` 2027.3
 
 This document states exactly how the comparator turns source data and user inputs into numbers. Section numbers in brackets refer to `designdoc.md`.
 
@@ -24,7 +24,7 @@ The government share of premiums, taxes, out-of-network care, balance billing an
 
 ## 3. Medical and drug cost [§12.2–12.6]
 
-Services are processed in a fixed order (preventive, primary care, specialist, urgent care, ER, labs, imaging, PT, OT, speech, chiropractic, mental-health visit, mental-health stay, outpatient surgery, hospital admission, childbirth, DME), then drug categories (preventive, generic, preferred brand, non-preferred, specialty). Each unit is calculated separately, so the deductible and out-of-pocket maximum fill in that order.
+Services are processed in a fixed order (preventive, primary care, specialist, urgent care, ER, lab tests, X-rays and ultrasounds, CT/MRI/PET, PT, OT, speech, chiropractic, mental-health visit, mental-health stay, outpatient surgery, hospital admission, childbirth, DME), then drug categories (preventive, generic, preferred brand, non-preferred, specialty). Each unit is calculated separately, so the deductible and out-of-pocket maximum fill in that order.
 
 | Benefit type | Member cost per unit |
 |---|---|
@@ -43,6 +43,7 @@ Services are processed in a fixed order (preventive, primary care, specialist, u
 | Copay plus coinsurance | "20% Coinsurance ($200/day, up to 5 days)" | The copay is paid first (per day, capped); coinsurance applies to the rest of the charge. |
 | Separate hospital deductible | "$500 annual hospital deductible for inpatient & outpatient combined, then 20% coinsurance" | One household pool per year, used across all services that name it, paid before the cost share. It counts toward the OOP maximum. |
 | Per-day copay for N days | "$250/Day for up to 4 days" | Per-day copay capped at amount × N per stay. |
+| Lab tests vs X-rays | "$15 for x-rays; $0 for labs"; "$20 for X-rays" next to a $10 copay; "($10 copay for lab)" next to 20% coinsurance | OPM gives one value for lab tests, X-rays and ultrasounds. The estimate has separate *Lab test* and *X-ray or ultrasound* services. When the details price one of them differently, that one gets the stated amount and the other keeps the main value; otherwise both use the main value. Brochure corrections can target either service (`service` in `docs/overrides.md`). |
 
 Limits and thresholds in the source are per person. With household counts, the engine assumes use is spread evenly over 1, 2 or 3 people (Self, Self Plus One, Self & Family; the same factors that scale the presets). A limit of 20 visits therefore becomes 60 for a family. When this assumption changes a result, it is listed among the estimate's assumptions. With use split by person (§3.2), each person has their own count. Limits that apply per condition, per time period, or separately to habilitative and rehabilitative care are noted but not enforced.
 
@@ -103,7 +104,7 @@ FEP Standard Option, FEP Blue Focus and Baylor Scott & White (Standard and Basic
 ## 6. Sensitivity and presets [§13]
 
 - **Range:** the net estimate recalculated with every allowed charge and drug cost multiplied by 0.5 and by 1.5. The plan's rank under each is shown ("Rank steady" or "Rank #a–#b").
-- **Light / heavy year:** the presets in `src/assumptions.js`, defined per person and multiplied by 1, 2 or 3 for Self, Self Plus One and Self & Family, except ER visits, surgeries, admissions, births and inpatient mental-health stays.
+- **Light / heavy year:** the presets in `src/assumptions.js` (lab tests and X-rays: light 1 and 0, typical 3 and 1, heavy 10 and 2), defined per person and multiplied by 1, 2 or 3 for Self, Self Plus One and Self & Family, except ER visits, surgeries, admissions, births and inpatient mental-health stays.
 
 ## 7. Confidence groups
 
@@ -167,7 +168,8 @@ Drug costs are converted with the BLS CPI-U Medical care commodities index (seri
 | Specialist visit | visit | $162 | Cited: KFF 2020 | $132.81, office visit level 4 (choosing level 4 is the author's judgment) | 2018 |
 | Urgent care visit | visit | $233 | Cited: HCCI 2026a | $220 | 2022 |
 | Emergency room visit | visit | $2,388 | Cited: HCCI 2026a | $2,256 | 2022 |
-| Lab test or X-ray | test | $100 | Author | Labs cost far less than an X-ray (just under $300 in HCCI 2026b) | |
+| Lab test | test | $33 | Cited: HCCI 2024 | $31.31 average payment per test (close to $6.2 billion for 198 million lab tests) | 2022 |
+| X-ray or ultrasound | test | $318 | Cited: HCCI 2026b | "Just under $300" for a standard X-ray; the article gives no exact figure and no ultrasound price, so $300 is used | 2022 |
 | CT, MRI or PET scan | scan | $1,522 | Cited: HCCI 2026b | $1,438 for a CT scan (MRI: $1,959) | 2022 |
 | Physical therapy visit | visit | $156 | Cited: HealthPrices.org | $156, not adjusted because the data year isn't stated | ? |
 | Occupational / speech therapy visit | visit | $156 | Derived | Same as physical therapy | |
@@ -209,6 +211,7 @@ The source reports, for each drug type, the number of 30-day prescriptions and t
 - **KFF 2026:** "Cost and utilization of inpatient mental health and substance use treatment", Peterson-KFF Health System Tracker, June 29, 2026. Merative MarketScan, adults 18–64 with large employer coverage, 2023. <https://www.healthsystemtracker.org/brief/cost-and-utilization-of-inpatient-mental-health-and-substance-use-treatment/>
 - **KFF 2025:** "Health Costs Associated with Pregnancy, Childbirth, and Postpartum Care", KFF, September 2025. Merative MarketScan, employer plans, 2021–2023. <https://www.kff.org/health-costs/health-costs-associated-with-pregnancy-childbirth-and-postpartum-care/>
 - **HCCI 2026a:** "Urgent care spending increased by 50% over 5 years, driven by higher use", Health Care Cost Institute, January 28, 2026. Employer-sponsored insurance, 2022. <https://healthcostinstitute.org/all-hcci-reports/urgent-care-spending-increased-by-50-over-5-years-driven-by-higher-use/>
+- **HCCI 2024:** Chang, Martin, Pathak and Myers, "Price Markups for Clinical Labs: Employer-based Insurance Pays Hospital Outpatient Departments 3X Than Physician Offices and Independent Labs for Identical Tests", Health Care Cost Institute and West Health, October 2024. Employer-sponsored insurance, 2022, page 2. <https://healthcostinstitute.org/images/pdfs/HCCI%20Lab%20Brief_103124.pdf>
 - **HCCI 2026b:** "Most spending on imaging services went to CT scans, x-rays and ultrasounds", Health Care Cost Institute, June 9, 2026. Employer-sponsored insurance, 2022. <https://healthcostinstitute.org/all-hcci-reports/most-spending-on-imaging-services-went-to-ct-scans-x-rays-and-ultrasounds/>
 - **HealthPrices.org:** "Physical Therapy, Exercises", national average for employer-sponsored insurance (range $120–$186). Health Care Cost Institute, site launched October 29, 2024. <https://www.healthprices.org/physical-therapy-exercises/national>
 - **Maine BOI 2025:** "Report on Data Call Related to Prescription Drug Coverage of Generics and Biosimilars", Maine Bureau of Insurance, May 2025. Section III, All Carriers, plan year 2023. <https://lldc.mainelegislature.org/Open/Rpts/hg9397_5_m2m345_2025.pdf>
@@ -228,7 +231,6 @@ Where the source gives a different cost share for part of a service, or for some
 
 - children (for example "$0 copay under age 18");
 - primary care vs specialist providers;
-- lab tests vs X-rays, when both are copays or free (a lab copay next to coinsurance stays low confidence);
 - group vs individual therapy visits;
 - virtual vs in-person urgent care;
 - out-of-area emergency and urgent care;

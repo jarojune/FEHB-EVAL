@@ -10,7 +10,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const ASSUMPTIONS_VERSION = "2027.2";
+  const ASSUMPTIONS_VERSION = "2027.3";
   const ASSUMPTIONS_SOURCE =
     "Defaults are national averages for people with employer coverage, taken from published analyses " +
     "by KFF, the Health Care Cost Institute (HCCI) and the Maine Bureau of Insurance. Medical prices are " +
@@ -77,6 +77,13 @@
       data: "Employer-sponsored insurance claims, 2022",
       url: "https://healthcostinstitute.org/all-hcci-reports/most-spending-on-imaging-services-went-to-ct-scans-x-rays-and-ultrasounds/",
     },
+    hcciLab: {
+      short: "HCCI 2024",
+      title: "Price Markups for Clinical Labs: Employer-based Insurance Pays Hospital Outpatient Departments 3X Than Physician Offices and Independent Labs for Identical Tests",
+      publisher: "Health Care Cost Institute and West Health", published: "2024-10",
+      data: "Employer-sponsored insurance claims, 2022 (198 million clinical lab tests, about a third of such claims)",
+      url: "https://healthcostinstitute.org/images/pdfs/HCCI%20Lab%20Brief_103124.pdf",
+    },
     healthPricesPT: {
       short: "HealthPrices.org",
       title: "Physical Therapy, Exercises: national average",
@@ -115,9 +122,14 @@
     { key: "emergency", label: "Emergency room visit", unit: "visit", allowed: 2388, days: null,
       help: "Assumes the visit does not result in a hospital admission.",
       basis: { kind: "cited", source: "hcciUrgentCare", original: 2256, dataYear: 2022, note: "Average price of an emergency room visit." } },
-    { key: "labs", label: "Lab test or X-ray", unit: "test", allowed: 100, days: null,
-      help: "Blood tests, urinalysis, X-rays and ultrasounds.",
-      basis: { kind: "author", note: "Lab tests are usually far cheaper than X-rays (about $300 in HCCI 2026b), so one blended figure is a rough compromise." } },
+    { key: "labs", label: "Lab test", unit: "test", allowed: 33, days: null,
+      help: "Blood tests and urinalysis.",
+      basis: { kind: "cited", source: "hcciLab", original: 31.31, dataYear: 2022,
+        note: "Average payment per test: close to $6.2 billion for 198 million lab tests (page 2). Hospital outpatient labs cost several times more than independent labs." } },
+    { key: "xray", label: "X-ray or ultrasound", unit: "test", allowed: 318, days: null,
+      help: "Plain X-rays and ultrasounds. CT, MRI and PET scans are separate.",
+      basis: { kind: "cited", source: "hcciImaging", original: 300, dataYear: 2022,
+        note: "\"A standard x-ray cost just under $300 on average.\" The article gives no exact figure and no ultrasound price." } },
     { key: "imaging", label: "CT, MRI or PET scan", unit: "scan", allowed: 1522, days: null, help: "",
       basis: { kind: "cited", source: "hcciImaging", original: 1438, dataYear: 2022,
         note: "Average CT scan price, the most-used of the three. An MRI averaged $1,959." } },
@@ -204,13 +216,13 @@
     },
     typical: {
       label: "Typical year",
-      use: { preventive: 1, primaryCare: 3, specialist: 2, urgentCare: 1, labs: 4 },
+      use: { preventive: 1, primaryCare: 3, specialist: 2, urgentCare: 1, labs: 3, xray: 1 },
       rx: { generic: 12 },
     },
     heavy: {
       label: "Heavy year",
       use: {
-        preventive: 1, primaryCare: 6, specialist: 8, emergency: 1, labs: 12, imaging: 2,
+        preventive: 1, primaryCare: 6, specialist: 8, emergency: 1, labs: 10, xray: 2, imaging: 2,
         physicalTherapy: 12, outpatientSurgery: 1, inpatientAdmission: 1,
       },
       rx: { generic: 24, preferredBrand: 12 },

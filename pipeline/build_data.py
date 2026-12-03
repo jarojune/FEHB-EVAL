@@ -23,7 +23,7 @@ import sys
 from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from benefit_parser import clean, parse_money_field, parse_rx_tier, parse_term, rx_categories  # noqa: E402
+from benefit_parser import clean, parse_money_field, parse_rx_tier, parse_term, rx_categories, split_lab_xray  # noqa: E402
 import overrides as ovr  # noqa: E402
 
 OVERRIDES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "overrides")
@@ -35,10 +35,12 @@ except ImportError:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCHEMA_VERSION = "1.0.0"
-METHODOLOGY_VERSION = "1.4.3"
+METHODOLOGY_VERSION = "1.5.0"
 
 ENROLLMENT_TYPES = ["Self", "Self Plus One", "Self & Family"]
 FREQUENCY_PERIODS = {"Biweekly": 26, "Every Four weeks": 13, "Semi-Monthly": 24, "Monthly": 12}
+
+DIAG_COLUMN = "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)"
 
 # Service key -> list of (component key, benefits column, share of the service's allowed charge)
 SERVICE_COLUMNS = {
@@ -48,6 +50,8 @@ SERVICE_COLUMNS = {
     "urgentCare": [("visit", "Urgent Care", 1.0)],
     "emergency": [("visit", "Emergency Care", 1.0)],
     "labs": [("test", "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)", 1.0)],
+    # Same workbook column as labs; split_lab_xray separates the two when the source prices them differently.
+    "xray": [("test", "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)", 1.0)],
     "imaging": [("scan", "Diagnostic Tests or Procedures (e.g., CT scans, MRIs, PET Scans)", 1.0)],
     "physicalTherapy": [("visit", "Physical Therapy", 1.0)],
     "occupationalTherapy": [("visit", "Occupational Therapy", 1.0)],
@@ -363,18 +367,22 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
                                      "reviewer": o.get("reviewer", ""), "note": o["note"]})
         return out
 
-    def corrected(pid, side, field, term):
-        """Apply a reviewed override to a term, if there is one."""
-        o = ovr_index.get((pid, side, field))
+    def corrected(pid, side, field, term, service=None):
+        """Apply a reviewed override to a term, if there is one. An override naming a service wins."""
+        key = (pid, side, field, service)
+        if key not in ovr_index:
+            key = (pid, side, field, None)
+        o = ovr_index.get(key)
         if o is None:
             return term
-        ovr_used.add((pid, side, field))
+        ovr_used.add(key)
         errs: list[str] = []
         out = ovr.apply(term, o, errs)
         for e in errs:
             report.error(e)
         if not errs:
-            report.overrides.append({"planId": pid, "network": side, "field": field, "raw": term["raw"],
+            report.overrides.append({"planId": pid, "network": side,
+                                     "field": field + (f" [{o['service']}]" if o.get("service") else ""), "raw": term["raw"],
                                      "details": term.get("details", ""), "citation": out["override"]["citation"],
                                      "reviewed": o["reviewed"], "reviewer": o.get("reviewer", ""), "note": o["note"]})
         return out
@@ -441,12 +449,24 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
         b["accountType"] = "" if acct_type.lower() in ("", "not applicable") else acct_type
 
         # Services
+        split = split_lab_xray(r.get(DIAG_COLUMN), r.get(DIAG_COLUMN + " Additional Details"))
         for skey, comps in SERVICE_COLUMNS.items():
             for ckey, col, _share in comps:
-                term = corrected(pid, side, col, parse_term(r.get(col), r.get(col + " Additional Details")))
+                if col == DIAG_COLUMN:
+                    parsed = split[skey] if split else parse_term(r.get(col), r.get(col + " Additional Details"))
+                    term = corrected(pid, side, col, parsed, skey)
+                    # Without a split or a service-specific correction, labs and X-rays share one term:
+                    # report it once.
+                    if skey == "xray" and term == b["services"]["labs"]["test"]:
+                        b["services"].setdefault(skey, {})[ckey] = term
+                        continue
+                else:
+                    term = corrected(pid, side, col, parse_term(r.get(col), r.get(col + " Additional Details")))
                 b["services"].setdefault(skey, {})[ckey] = term
                 if term["confidence"] in ("low", "unresolved"):
-                    exception_rows.append({"planId": pid, "network": side, "field": col, "raw": term["raw"],
+                    exception_rows.append({"planId": pid, "network": side,
+                                           "field": col + (f" [{skey}]" if col == DIAG_COLUMN and split else ""),
+                                           "raw": term["raw"],
                                            "details": term["details"], "confidence": term["confidence"],
                                            "notes": " | ".join(term["notes"])})
         finalize_visit_rules(b["services"])
@@ -482,7 +502,8 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
 
     report.counts["rxTierLabels"] = dict(tier_labels)
     for key in set(ovr_index) - ovr_used:
-        report.error(f"Override for {key[0]} {key[1]} '{key[2]}' matches no benefit term (check the plan ID and field name)")
+        report.error(f"Override for {key[0]} {key[1]} '{key[2]}'" + (f" [{key[3]}]" if key[3] else "")
+                     + " matches no benefit term (check the plan ID and field name)")
     for key in set(amt_index) - amt_used:
         report.error(f"Amount correction for {key[0]} {key[1]} {key[2]} '{key[3]}' matches no plan (check the plan ID)")
     report.counts["overridesApplied"] = len(report.overrides)

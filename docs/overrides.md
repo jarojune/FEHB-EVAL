@@ -43,7 +43,8 @@ Add an object to `overrides` in `pipeline/overrides/<year>.json`:
 
 | Key | Meaning |
 |---|---|
-| `planId`, `network`, `field` | Copy them from `reports/parser-exceptions.csv`. `network` is `in` or `out`. `field` is the workbook column, such as `Urgent Care`, or `Rx <category>`, where the category is `preventive`, `generic`, `preferredBrand`, `nonPreferred` or `specialty`. |
+| `planId`, `network`, `field` | Copy them from `reports/parser-exceptions.csv` (without any `[labs]` or `[xray]` suffix). `network` is `in` or `out`. `field` is the workbook column, such as `Urgent Care`, or `Rx <category>`, where the category is `preventive`, `generic`, `preferredBrand`, `nonPreferred` or `specialty`. |
+| `service` | Optional, only for the `Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)` field, which feeds two estimate services: `labs` or `xray`. Without it, the correction applies to both. |
 | `expect` | The workbook's `raw` and `details` text, copied exactly from the exceptions report. If OPM later changes that text, the build stops and asks you to review the entry again. |
 | `term` | The corrected term. Fields you leave out are reset to their defaults, so give every field the brochure supports. |
 | `citation` | `document` and `page` are required; `url` is recommended. |

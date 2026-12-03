@@ -1261,6 +1261,190 @@
       "reviewed": "2026-12-03",
       "reviewer": "Claude Code (AI-assisted)",
       "note": "Nothing for prenatal care, the first postpartum visit, or inpatient professional delivery services. Later postpartum visits ($25 each) are not modeled."
+    },
+    {
+      "planId": "11::basicoption",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "labs",
+      "expect": {
+        "raw": "$75 Copayment",
+        "details": "Per day per facility, $40 when billed by a professional provider. Blood test and urinalysis have a 20% coinsurance when billed by a professional provider."
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.2,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Blue Cross and Blue Shield Service Benefit Plan brochure (RI 71-005)",
+        "page": "39",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-005.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Basic Option lab tests (blood tests, urinalysis) billed by a Preferred professional provider or lab: 20% of the Plan allowance. Basic Option has no deductible. Tests billed by a hospital outpatient department are $75 per day per facility (Section 5(c)); the estimate assumes an office or independent lab, where most lab tests are done."
+    },
+    {
+      "planId": "11::basicoption",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "xray",
+      "expect": {
+        "raw": "$75 Copayment",
+        "details": "Per day per facility, $40 when billed by a professional provider. Blood test and urinalysis have a 20% coinsurance when billed by a professional provider."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 40
+      },
+      "citation": {
+        "document": "2027 Blue Cross and Blue Shield Service Benefit Plan brochure (RI 71-005)",
+        "page": "40",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-005.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Basic Option X-rays and ultrasounds billed by a Preferred professional provider: $40 copayment. Billed by a hospital outpatient department: $75 per day per facility (Section 5(c)); the estimate assumes an office or imaging center."
+    },
+    {
+      "planId": "13::fepbluefocus",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "labs",
+      "expect": {
+        "raw": "30% Coinsurance",
+        "details": "Deductible applies. Select labs are covered with $0 member cost-share for the first 10 tests."
+      },
+      "term": {
+        "type": "nothing",
+        "after": {
+          "units": 10,
+          "term": {
+            "type": "coinsurance",
+            "rate": 0.3,
+            "deductible": "applies"
+          },
+          "group": null
+        }
+      },
+      "citation": {
+        "document": "2027 Blue Cross and Blue Shield Service Benefit Plan FEP Blue Focus brochure (RI 71-017)",
+        "page": "36",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-017.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$0 for the first 10 lab tests in each of six categories (metabolic panels, cholesterol screenings, blood counts, lipid profiles, general health panels, urinalysis), then 30% after the deductible. The estimate counts all lab tests together, so after 10 per person they cost 30%; this overstates costs for people who use several categories."
+    },
+    {
+      "planId": "13::fepbluefocus",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "xray",
+      "expect": {
+        "raw": "30% Coinsurance",
+        "details": "Deductible applies. Select labs are covered with $0 member cost-share for the first 10 tests."
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.3,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 Blue Cross and Blue Shield Service Benefit Plan FEP Blue Focus brochure (RI 71-017)",
+        "page": "36",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-017.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "X-rays and ultrasounds: 30% of the Plan allowance after the deductible."
+    },
+    {
+      "planId": "JK::highoption",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "labs",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": "at FHP / Preferred, otherwise $20 for X-rays"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 TakeCare Insurance Company brochure (RI 73-776)",
+        "page": "37",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-776.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "In-network lab tests (blood tests, urinalysis): nothing."
+    },
+    {
+      "planId": "JK::highoption",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "xray",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": "at FHP / Preferred, otherwise $20 for X-rays"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 20
+      },
+      "citation": {
+        "document": "2027 TakeCare Insurance Company brochure (RI 73-776)",
+        "page": "37",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-776.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "In-network X-rays and ultrasounds: $20 copayment in addition to the office visit copay (nothing at an FHP Health Center or Preferred provider). The estimate uses the general in-network amount, as it does for this plan's office visits."
+    },
+    {
+      "planId": "JK::standardoption",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "labs",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": "$5 FHP /$25 Preferred for X-rays"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 TakeCare Insurance Company brochure (RI 73-776)",
+        "page": "37",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-776.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "In-network lab tests (blood tests, urinalysis): nothing."
+    },
+    {
+      "planId": "JK::standardoption",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "xray",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": "$5 FHP /$25 Preferred for X-rays"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 25
+      },
+      "citation": {
+        "document": "2027 TakeCare Insurance Company brochure (RI 73-776)",
+        "page": "37",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-776.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "In-network X-rays and ultrasounds: $25 copayment in addition to the office visit copay ($5 at an FHP Health Center). The estimate uses the general in-network amount, as it does for this plan's office visits."
     }
   ],
   "familyLimits": [

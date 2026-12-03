@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 import json  # noqa: E402
 import tempfile  # noqa: E402
 
-from benefit_parser import parse_money_field, parse_rx_tier, parse_term, rx_categories  # noqa: E402
+from benefit_parser import parse_money_field, parse_rx_tier, parse_term, rx_categories, split_lab_xray  # noqa: E402
 import overrides as ovr  # noqa: E402
 
 
@@ -253,6 +253,55 @@ class OverrideTests(unittest.TestCase):
         self.assertTrue(any("duplicate" in e for e in errors))
         _, errors = self.load([_override()], year=2027, file_year=2026)
         self.assertTrue(any("planYear must be 2026" in e for e in errors), errors)
+
+
+class LabXrayTests(unittest.TestCase):
+    """One workbook column covers lab tests and X-rays; the details may price them differently."""
+
+    def shares(self, raw, details):
+        r = split_lab_xray(raw, details)
+        f = lambda t: (t["type"], t["amount"] if t["type"] == "copay" else t["rate"])
+        return None if r is None else (f(r["labs"]), f(r["xray"]))
+
+    def test_word_orders(self):
+        for raw, details, want in [
+            ("$10 Copayment", "$10 x-rays; $0 labs", (("nothing", None), ("copay", 10.0))),
+            ("$20 Copayment", "$0 lab, $20 x-rays", (("nothing", None), ("copay", 20.0))),
+            ("$10 Copayment", "$20 for X-rays", (("copay", 10.0), ("copay", 20.0))),
+            ("$0 Copayment", "$40 per procedure for X-rays", (("copay", 0.0), ("copay", 40.0))),
+            ("$25 Copayment", "$30 x-rays per department visit", (("copay", 25.0), ("copay", 30.0))),
+            ("$10 Copayment", "ForXRays:Copayment $20", (("copay", 10.0), ("copay", 20.0))),
+            ("$50 Copayment", "(Member pays nothing for lab)", (("nothing", None), ("copay", 50.0))),
+            ("20% Coinsurance", "($10 copay for lab)", (("copay", 10.0), ("coinsurance", 0.2))),
+            ("Member Pays Nothing", "$50 per visit for X-ray, ultrasound, EKG/EEG/echo", (("nothing", None), ("copay", 50.0))),
+        ]:
+            self.assertEqual(self.shares(raw, details), want, details)
+
+    def test_split_terms_are_high_confidence(self):
+        r = split_lab_xray("20% Coinsurance", "($10 copay for lab)")
+        self.assertEqual((r["labs"]["confidence"], r["xray"]["confidence"]), ("high", "high"))
+        self.assertEqual(r["labs"]["details"], "($10 copay for lab)")
+
+    def test_deductible_stays_with_the_main_value_only(self):
+        r = split_lab_xray("$35 Copayment", "per visit after the deductible. $0 routine blood tests and urinalysis")
+        self.assertEqual(r["xray"]["deductible"], "applies")
+        self.assertEqual((r["labs"]["type"], r["labs"]["deductible"]), ("nothing", "unspecified"))
+
+    def test_one_cost_share_is_not_split(self):
+        self.assertIsNone(split_lab_xray("$10 Copayment", "Prior authorization required"))
+        self.assertIsNone(split_lab_xray("$10 Copayment", ""))
+
+    def test_override_may_name_a_service(self):
+        col = "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)"
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "2027.json"), "w") as f:
+                json.dump({"planYear": 2027, "overrides": [
+                    _override(field=col, service="labs"), _override(field=col, service="xray"),
+                    _override(planId="P::a", field=col, service="imaging"), _override(planId="P::b", service="labs")]}, f)
+            entries, errors = ovr.load(d, 2027)
+        self.assertEqual(len(errors), 2, errors)
+        self.assertTrue(all("service must be one of" in e for e in errors))
+        self.assertIn(("P::high", "in", col, "xray"), ovr.index(entries[:2]))
 
 
 class SimplificationTests(unittest.TestCase):
