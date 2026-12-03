@@ -1445,6 +1445,307 @@
       "reviewed": "2026-12-03",
       "reviewer": "Claude Code (AI-assisted)",
       "note": "In-network X-rays and ultrasounds: $25 copayment in addition to the office visit copay ($5 at an FHP Health Center). The estimate uses the general in-network amount, as it does for this plan's office visits."
+    },
+    {
+      "planId": "65::highoption",
+      "network": "in",
+      "field": "Other Outpatient Surgery Costs",
+      "expect": {
+        "raw": "$150 Copayment",
+        "details": "in ASC; $300 in hospital setting"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 150
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Colorado brochure (RI 73-019)",
+        "page": "76",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-019.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$150 in an ambulatory surgical center; $300 in an outpatient hospital. Lower-cost site assumed (methodology §7.1)."
+    },
+    {
+      "planId": "65::standardoption",
+      "network": "in",
+      "field": "Other Outpatient Surgery Costs",
+      "expect": {
+        "raw": "$200 Copayment",
+        "details": "after deductible in ASC; $300 after deductible in hospital setting"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 200,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Colorado brochure (RI 73-019)",
+        "page": "76",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-019.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$200 after the deductible in an ambulatory surgical center; $300 after the deductible in an outpatient hospital. Lower-cost site assumed (methodology §7.1)."
+    },
+    {
+      "planId": "N4::prosper",
+      "network": "in",
+      "field": "Other Outpatient Surgery Costs",
+      "expect": {
+        "raw": "$275 Copayment",
+        "details": "after deductible in an ASC; $375 in a hospital setting"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 275,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Colorado brochure (RI 73-019)",
+        "page": "76",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-019.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$275 after the deductible in an ambulatory surgical center; $375 after the deductible in an outpatient hospital. Lower-cost site assumed (methodology §7.1)."
+    },
+    {
+      "planId": "JP::highoption",
+      "network": "in",
+      "field": "Other Outpatient Surgery Costs",
+      "expect": {
+        "raw": "$150 Copayment",
+        "details": "Freestanding center: $150 copay; Hospital-based center: $300 copay"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 150
+      },
+      "citation": {
+        "document": "2027 MD-Individual Practice Association brochure (RI 73-100)",
+        "page": "54",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-100.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$150 per outpatient surgical visit at an approved free-standing surgical facility; $300 at a hospital. Lower-cost site assumed (methodology §7.1)."
+    },
+    {
+      "planId": "LR::highoption",
+      "network": "in",
+      "field": "Other Outpatient Surgery Costs",
+      "expect": {
+        "raw": "$150 Copayment",
+        "details": "Freestanding center: $150 copay; Hospital-based center: $300 copay"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 150
+      },
+      "citation": {
+        "document": "2027 UnitedHealthcare Insurance Company brochure (RI 73-890)",
+        "page": "53",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-890.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$150 per outpatient surgical charge at an approved free-standing surgical facility; $300 at a hospital. Lower-cost site assumed (methodology §7.1)."
+    },
+    {
+      "planId": "AS::highoption",
+      "network": "in",
+      "field": "Other Outpatient Surgery Costs",
+      "expect": {
+        "raw": "25% Coinsurance",
+        "details": "Ambulatory Center - 25% after deductible; Hospital based center - 25% after deductible plus $250 per occurrence"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.25,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 UnitedHealthcare Insurance Company brochure (RI 73-905)",
+        "page": "56",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-905.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Ambulatory surgical center: 25% coinsurance; hospital-based center: 25% plus a $250 per-occurrence deductible. Lower-cost site assumed (methodology §7.1)."
+    },
+    {
+      "planId": "42::highoption",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., CT scans, MRIs, PET Scans)",
+      "expect": {
+        "raw": "10% Coinsurance",
+        "details": "$350 Calendar Year Deductible + $250 per occurrence copay if not freestanding for CT, CTA, MRI, MRA"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.1,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Compass Rose Health Plan brochure (RI 71-028)",
+        "page": "39",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-028.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "CT, CTA, MRI and MRA at a PPO free-standing imaging center: 10% of the Plan allowance, no deductible. Outside one: 10% after the deductible plus a $250 copay per occurrence. Lower-cost site assumed (methodology §7.1)."
+    },
+    {
+      "planId": "42::standardoption",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., CT scans, MRIs, PET Scans)",
+      "expect": {
+        "raw": "30% Coinsurance",
+        "details": "No Deductible at freestanding imaging center; elsewhere $500 Calendar Year Deductible + $250 per occurrence copay for CT, CTA, MRI, MRA."
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.3,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Compass Rose Health Plan brochure (RI 71-028)",
+        "page": "39",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-028.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "CT, CTA, MRI and MRA at an in-network free-standing imaging center: 30% of the Plan allowance, no deductible. Outside one: 30% after the deductible plus a $250 copay per occurrence. Lower-cost site assumed (methodology §7.1)."
+    },
+    {
+      "planId": "42::highoption",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "xray",
+      "expect": {
+        "raw": "10% Coinsurance",
+        "details": "$350 Calendar Year Deductible"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 Compass Rose Health Plan brochure (RI 71-028)",
+        "page": "38",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-028.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "X-rays and ultrasounds at a PPO free-standing imaging center: nothing (no deductible). Outside one: 10% of the Plan allowance after the deductible. Lower-cost site assumed (methodology §7.1)."
+    },
+    {
+      "planId": "11::basicoption",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., CT scans, MRIs, PET Scans)",
+      "expect": {
+        "raw": "$250 Copayment",
+        "details": "Per day per facility. $100 when billed by a professional provider. Prior approval required for some services."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 100
+      },
+      "citation": {
+        "document": "2027 Blue Cross and Blue Shield Service Benefit Plan brochure (RI 71-005)",
+        "page": "40",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-005.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Basic Option CT, MRI and PET scans billed by a Preferred professional provider (for example an imaging center): $100 copayment. Billed by a hospital outpatient department: $250 per day per facility (page 80). Lower-cost site assumed (methodology §7.1)."
+    },
+    {
+      "planId": "11::basicoption",
+      "network": "in",
+      "field": "Other Outpatient Surgery Costs",
+      "expect": {
+        "raw": "$250 Copayment",
+        "details": "Per day per facility. Some services require prior approval."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 250
+      },
+      "citation": {
+        "document": "2027 Blue Cross and Blue Shield Service Benefit Plan brochure (RI 71-005)",
+        "page": "78",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-005.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Basic Option outpatient surgery at a Preferred hospital outpatient department or ambulatory surgical center: $250 copayment per day per facility. The estimate assumes a one-day procedure."
+    },
+    {
+      "planId": "11::basicoption",
+      "network": "in",
+      "field": "Doctor Costs for Outpatient Surgery",
+      "expect": {
+        "raw": "$200 Copayment",
+        "details": "$150 copayment in an office setting. Prior approval required for some services."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 200
+      },
+      "citation": {
+        "document": "2027 Blue Cross and Blue Shield Service Benefit Plan brochure (RI 71-005)",
+        "page": "64",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-005.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Basic Option surgeon: $200 copayment per performing surgeon outside an office ($150 in an office setting). The estimate's outpatient surgery is done at a facility, so the surgeon costs $200."
+    },
+    {
+      "planId": "63::highoption",
+      "network": "in",
+      "field": "Doctor Costs for Outpatient Surgery",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": "Except 20% of our allowance for physician services while in an outpatient hospital or ambulatory surgery center."
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.2,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Hawaii brochure (RI 73-005)",
+        "page": "49",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-005.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Surgical procedures: nothing, except 20% of our allowance for physician services in an outpatient hospital or ambulatory surgery center. The estimate's outpatient surgery is at a facility, so the surgeon costs 20%. High Option has no deductible."
+    },
+    {
+      "planId": "63::standardoption",
+      "network": "in",
+      "field": "Doctor Costs for Outpatient Surgery",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": "Except 20% of our allowance for physician services while in an outpatient hospital or ambulatory surgery center."
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.2,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Hawaii brochure (RI 73-005)",
+        "page": "49",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-005.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Surgical procedures: nothing after the deductible, except 20% of our allowance for physician services in an outpatient hospital or ambulatory surgery center. The estimate's outpatient surgery is at a facility, so the surgeon costs 20% after the deductible."
     }
   ],
   "familyLimits": [
