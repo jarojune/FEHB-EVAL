@@ -18,7 +18,7 @@ _RE_NA = re.compile(r"^not\s+applicable\.?$", re.I)
 
 # --- additional-details qualifiers -------------------------------------------------
 _RE_DED_WAIVED = re.compile(
-    r"no deductible|deductible does not apply|deductible (?:is )?waived|not subject to (?:the )?deductible|"
+    r"no deductible|deductible does not apply|(?:plan )?deductible (?:is )?waived|not subject to (?:the )?deductible|"
     r"without (?:a |the )?deductible",
     re.I,
 )
@@ -37,10 +37,13 @@ _RE_PER_DAY_CAP = re.compile(
 )
 _RE_PER_DAY = re.compile(r"per day|/\s*day\b", re.I)
 # "$250/Day for up to 4 days", "per day copay up to 5 days", "$175/day copayup to 5 days"
-_RE_PER_DAY_DAYS = re.compile(r"(?:per day|/\s*day)\b[^.;$]{0,25}?up\s*to\s+(\d+)\s+days", re.I)
+# Also "$250 per day, days 1-6" and "Per day for days 1-6".
+_RE_PER_DAY_DAYS = re.compile(
+    r"(?:per day|/\s*day)\b(?:[^.;$]{0,25}?up\s*to\s+(\d+)\s+days|[,;]?\s*(?:for )?days\s*1\s*-\s*(\d+))", re.I)
 _RE_BALANCE = re.compile(r"difference between|billed (?:amount|charges)|balance bill", re.I)
 _RE_NO_OON = re.compile(r"(?:not|n't) offer (?:any )?out[- ]of[- ]network|no out[- ]of[- ]network benefits", re.I)
-_RE_WAIVED_IF_ADMITTED = re.compile(r"waived if (?:you are )?admitted|if you are admitted.*copay is waived", re.I)
+_RE_WAIVED_IF_ADMITTED = re.compile(
+    r"(?:(?:er )?cop\w*(?: is)? )?waived if (?:you are )?(?:admitted|inpatient admission occurs)|if you are admitted.*copay is waived", re.I)
 _RE_VISIT_LIMIT = re.compile(r"(\d+)\s*(?:combined\s+)?visits?\b|limited to|up to (?:a )?(?:combined )?\d+", re.I)
 
 # Numeric visit limits: "60 visits per person, per calendar year", "Up to a combined 60 visits per calendar year",
@@ -91,10 +94,55 @@ _RE_PCP_SPEC = re.compile(
 # "(nothing for children through age 17)", "$0 for children thru age 17", "nothing from infancy through age 4".
 _RE_CHILDREN = re.compile(r"\(?[^.;()]*\b(?:children|infancy)\b[^.;()]*\)?", re.I)
 
+# Known simplifications: the source gives a different cost share for part of the service, or for
+# some people or places. The estimate keeps the source value and says so in a note (methodology §10).
+# An optional third item limits a rule to terms of those types (a copay for labs next to
+# coinsurance for X-rays is a different kind of cost share and stays low confidence).
+_SIMPLIFICATIONS = [
+    (re.compile(p[0], re.I), p[1], p[2] if len(p) > 2 else None)
+    for p in [
+        (r"(?:\$[\d,]+|nothing)\s*(?:per procedure |per department visit )?(?:for |per )?(?:procedure for )?x-?rays?"
+         r"(?: per department visit)?|(?:\$[\d,]+|nothing)\s*(?:for )?(?:routine )?(?:labs?|blood tests? and urinalysis)\b|"
+         r"\(?member pays nothing for lab\)?|\(?\$[\d,]+ copay for lab\)?|forxrays:?\s*copayment\s*\$[\d,]+",
+         "Lab tests and X-rays have different cost shares; the estimate uses the source value for both", ("copay", "nothing")),
+        (r"(?:\$[\d,]+|nothing)\s*(?:per )?(?:primary care )?group (?:therapy )?(?:office )?visit|\$[\d,]+ group therapy|"
+         r"nothing (?:per|for) group therapy(?: office visit)?|\$[\d,]+ per office visit for group therapy|"
+         r"per office visit for individual therapy",
+         "Group visits cost less; the estimate uses the individual visit cost"),
+        (r"\$[\d,]+\s*(?:copayment )?(?:for a specialist|per visit to specialists|for specialists|for specialty care|"
+         r"per specialty care(?: office)?(?: visit)?)|for primary care providers",
+         "Cost share differs for primary care and specialist providers; the estimate uses the source value"),
+        (r"\$0 copay (?:under age \d+|ages? \d+\s*-\s*\d+)[^.;]*",
+         "Lower cost sharing for children is not modeled; the estimate uses the adult amount"),
+        (r"no cost when related to (?:an )?accidental injury[^.;]*",
+         "No cost for accidental injury care within 72 hours is not modeled"),
+        (r"(?:in area\s*/\s*)?(?:\$[\d,]+|[\d.]+%\s*coinsurance)\s*out of area|in and out of area|"
+         r"out of area:? (?:\$[\d,]+ copayment|[\d.]+% coinsurance)",
+         "Out-of-area care costs differently; the estimate uses the in-area cost"),
+        (r"\$[\d,]+ per visit for virtual urgent care visit",
+         "Virtual visits cost less; the estimate uses the in-person cost"),
+        (r"\$0 copay for services rendered in salus(?: urgent)? facility|"
+         r"if labcorp or quest diagnostics performs your covered lab services,? you pay nothing",
+         "Lower cost at specific facilities or labs is not modeled; the estimate uses the standard cost"),
+        (r"(?:nothing|\$[\d,]+(?: after the deductible)?)\s*(?:per |for )maternity care(?: delivery)?(?: per admission)?|"
+         r"\$[\d,]+ for maternity",
+         "Maternity stays have their own cost share, used in the childbirth estimate"),
+        (r"nothing for breast pump, supplies,? and (?:home )?uv light box|covers breastfeeding pump, supplies,? and home uv light box|"
+         r"nothing for breast mris?|no charge for (?:the )?(?:first two )?maternity ultrasounds",
+         "Some specific items cost less; the estimate uses the general cost"),
+    ]
+]
+
+# Typos in the source text, fixed before matching.
+_TYPOS = [("deductilble", "deductible"), ("surery", "surgery"), ("outpatie nt", "outpatient"), ("adminss ion", "admission"),
+          ("copaym ent", "copayment"), ("accident al", "accidental"), ("emerge ncy", "emergency"), ("office isit", "office visit"),
+          ("ultra sounds", "ultrasounds")]
+
 # Phrases that describe the benefit but do not change the modeled calculation.
 _BENIGN = [
     re.compile(p, re.I)
     for p in [
+        r"based on semi-?private room rate",  # before "semiprivate" below, which would leave "based on"
         r"of (?:our |the )?plan\s*allowan\s*ce",
         r"of (?:our |the )?(?:plan'?s? )?allowance",
         r"per (?:office |specialty care office |specialist |primary care )?visit",
@@ -117,6 +165,29 @@ _BENIGN = [
         r"per (?:[a-z]+ ){0,3}(?:admission|visit|stay)",
         r"per facility",
         r"in a physician'?s office",
+        r"(?:your )?benefits?/?(?:services)? may be denied",
+        r"(?:and/or )?quantity limits may apply",
+        r"pre-?authori[sz]ation[^.;]*",
+        r"some(?: but not all)? (?:services|tests?) requires? (?:a )?pa\b",
+        r"(?:pcp )?referral required",
+        r"through [a-z ]+? providers only",
+        r"tier 1 provider",
+        r"cost share applies (?:to all outpatient services|regardless of place of service[^.;]*)",
+        r"telehealth services are provided by network providers[^.;]*",
+        r"\ber facility\b",
+        r"per (?:member|person) per (?:visit|hospitalization)",
+        r"per body part",
+        r"toward rental or purchase",
+        r"other outpatient surgery costs is interpreted to mean[^.]*(?:\.[^.]*additional items)?",
+        r"included in (?:the )?(?:\$[\d,]+ )?(?:facility |outpatient surgery |specialty office visit )cop\w*"
+        r"(?: when outpatient surgery is performed)?",
+        r"^\s*included\s*$",
+        r"[^.;]*must be prescribed by[^.;]*",
+        r"[^.;]*reserves the right to[^.;]*",
+        r"[^.;]*authorized in advance by[^.;]*",
+        r"copay applicable to office or virtual visit",
+        r"(?:^|(?<=[.;]))\s*(?:specialist )?office visit\s*(?=[.;]|$)",
+        r"for maternity care",
     ]
 ]
 
@@ -200,8 +271,14 @@ def parse_term(value, details=None) -> dict:
         return term
 
     low = det.lower()
+    for bad, good in _TYPOS:
+        low = low.replace(bad, good)
     residual = low
     recognized = False
+    # A details cell that says only "after" means after the deductible.
+    if low.strip(" .") == "after":
+        term["deductible"] = "applies"
+        return term
 
     # Visit thresholds are read first and removed from the text, so their "after the deductible"
     # wording is not mistaken for the base term's deductible rule.
@@ -271,7 +348,7 @@ def parse_term(value, details=None) -> dict:
     m = _RE_PER_DAY_CAP.search(low)
     if m_days and term["type"] == "copay":
         term["perDay"] = True
-        term["capPerAdmission"] = term["amount"] * int(m_days.group(1))
+        term["capPerAdmission"] = term["amount"] * int(m_days.group(1) or m_days.group(2))
         recognized = True
         residual = residual.replace(m_days.group(0), " ")
         residual = _RE_PER_DAY.sub(" ", residual)
@@ -339,6 +416,13 @@ def parse_term(value, details=None) -> dict:
         term["notes"].append("Lower cost sharing for children is not modeled; the estimate uses the adult amount")
         recognized = True
         residual = _RE_CHILDREN.sub(" ", residual)
+
+    for rx, note, types in _SIMPLIFICATIONS:
+        if rx.search(residual) and (types is None or term["type"] in types):
+            recognized = True
+            if note not in term["notes"]:
+                term["notes"].append(note)
+            residual = rx.sub(" ", residual)
 
     for rx in _BENIGN:
         if rx.search(residual):

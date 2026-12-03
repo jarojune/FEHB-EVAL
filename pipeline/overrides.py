@@ -270,6 +270,8 @@ def apply(term: dict, o: dict, errors: list[str]) -> dict:
                 "maxPerUnit": None, "deductible": "unspecified", "limit": None, "after": None, "plusCopay": None,
                 "sepDeductible": None})
     out.update(o["term"])
+    if out.get("plusCopay"):
+        out["plusCopay"] = {"perDay": False, "capPerAdmission": None, **out["plusCopay"]}
     c = o["citation"]
     cite = c["document"] + ", page " + str(c["page"])
     out["confidence"] = "high"

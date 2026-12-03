@@ -251,6 +251,315 @@
       "reviewed": "2026-12-03",
       "reviewer": "Claude Code (AI-assisted); page numbers confirmed by maintainer",
       "note": "Tier 3 non-preferred brand drugs: \"You pay 100% of all charges.\" Treated as not covered, so the cost does not count toward the out-of-pocket maximum."
+    },
+    {
+      "planId": "52::highoption",
+      "network": "in",
+      "field": "Hospital Inpatient Cost Per Admission",
+      "expect": {
+        "raw": "$100 Copayment",
+        "details": "Maximum Copay: $500 per admission."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 100,
+        "perDay": true,
+        "capPerAdmission": 500
+      },
+      "citation": {
+        "document": "2027 Health Alliance Plan brochure (RI 73-015)",
+        "page": "51",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-015.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High Option inpatient hospital: \"$100 per day up to a maximum of $500 per admission copay.\""
+    },
+    {
+      "planId": "52::highoption",
+      "network": "in",
+      "field": "Hospital Stay--Vaginal Birth, Cesarean Birth (Maternity Care)",
+      "expect": {
+        "raw": "$100 Copayment",
+        "details": "Maximum Copay: $500 per admission."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 100,
+        "perDay": true,
+        "capPerAdmission": 500
+      },
+      "citation": {
+        "document": "2027 Health Alliance Plan brochure (RI 73-015)",
+        "page": "51",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-015.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High Option inpatient hospital, including maternity: \"$100 per day up to a maximum of $500 per admission copay.\""
+    },
+    {
+      "planId": "52::highoption",
+      "network": "in",
+      "field": "Inpatient Hospital (Mental Health and Substance Use Disorder Services)",
+      "expect": {
+        "raw": "$100 Copayment",
+        "details": "Maximum Copay: $500 per admission."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 100,
+        "perDay": true,
+        "capPerAdmission": 500
+      },
+      "citation": {
+        "document": "2027 Health Alliance Plan brochure (RI 73-015)",
+        "page": "57",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-015.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High Option inpatient mental health and substance use facility services: \"$100 per day up to a maximum of $500 per admission copay.\""
+    },
+    {
+      "planId": "44::high",
+      "network": "in",
+      "field": "Hospital Inpatient Cost Per Admission",
+      "expect": {
+        "raw": "$250 Copayment",
+        "details": ""
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.105,
+        "plusCopay": {
+          "amount": 250
+        },
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 SAMBA Health Benefit Plan brochure (RI 71-015)",
+        "page": "64",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-015.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High Option PPO: $250 copayment per confinement, nothing for room and board and 15% of the Plan allowance for other hospital services, no deductible. A flat-rate hospital bill is split 30% room and board, 70% other charges, so the estimate uses 15% of 70% = 10.5% of the charge after the $250."
+    },
+    {
+      "planId": "44::high",
+      "network": "in",
+      "field": "Inpatient Hospital (Mental Health and Substance Use Disorder Services)",
+      "expect": {
+        "raw": "$250 Copayment",
+        "details": "plus 15% for other hospital services"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.105,
+        "plusCopay": {
+          "amount": 250
+        },
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 SAMBA Health Benefit Plan brochure (RI 71-015)",
+        "page": "72",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-015.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High Option PPO: $250 copayment per confinement, nothing for room and board and 15% of the Plan allowance for other hospital services, no deductible. A flat-rate hospital bill is split 30% room and board, 70% other charges, so the estimate uses 15% of 70% = 10.5% of the charge after the $250."
+    },
+    {
+      "planId": "44::standard",
+      "network": "in",
+      "field": "Hospital Inpatient Cost Per Admission",
+      "expect": {
+        "raw": "$250 Copayment",
+        "details": ""
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.14,
+        "plusCopay": {
+          "amount": 250
+        },
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 SAMBA Health Benefit Plan brochure (RI 71-015)",
+        "page": "64",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-015.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option PPO: $250 copayment per confinement, nothing for room and board and 20% of the Plan allowance for other hospital services, no deductible. A flat-rate hospital bill is split 30% room and board, 70% other charges, so the estimate uses 20% of 70% = 14% of the charge after the $250."
+    },
+    {
+      "planId": "44::standard",
+      "network": "in",
+      "field": "Inpatient Hospital (Mental Health and Substance Use Disorder Services)",
+      "expect": {
+        "raw": "$250 Copayment",
+        "details": "plus 20% for other hospital services"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.14,
+        "plusCopay": {
+          "amount": 250
+        },
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 SAMBA Health Benefit Plan brochure (RI 71-015)",
+        "page": "72",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-015.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option PPO: $250 copayment per confinement, nothing for room and board and 20% of the Plan allowance for other hospital services, no deductible. A flat-rate hospital bill is split 30% room and board, 70% other charges, so the estimate uses 20% of 70% = 14% of the charge after the $250."
+    },
+    {
+      "planId": "89::high",
+      "network": "in",
+      "field": "Doctor Costs for Outpatient Surgery",
+      "expect": {
+        "raw": "$25 Copayment",
+        "details": "Included in the $25 facility copay when outpatient surgery is performed"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 Triple-S Salud brochure (RI 73-016)",
+        "page": "42",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-016.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Surgical procedures, in-network: \"Nothing.\" The $25 copay is the facility copay for outpatient surgery (page 50), charged once."
+    },
+    {
+      "planId": "A8::basic",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "$60 Copayment",
+        "details": "delivery is 30% after ded, postpartum and others are $25/$60 (PCP/specialist office visit))"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 Baylor Scott & White Health Plan brochure (RI 73-881)",
+        "page": "36",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-881.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Maternity care: nothing for prenatal care, the first postpartum visit and inpatient professional delivery services; $60 per office visit for later postpartum visits (page 37). The estimate's maternity professional charge is the delivery, so it costs nothing. The hospital stay is paid as for illness (Section 5(c))."
+    },
+    {
+      "planId": "A8::standard",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "$60 Copayment",
+        "details": "delivery is 30% after ded, postpartum and others are $25/$60 (PCP/specialist office visit))"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 Baylor Scott & White Health Plan brochure (RI 73-881)",
+        "page": "36",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-881.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Maternity care: nothing for prenatal care, the first postpartum visit and inpatient professional delivery services; $60 per office visit for later postpartum visits (page 37). The estimate's maternity professional charge is the delivery, so it costs nothing. The hospital stay is paid as for illness (Section 5(c))."
+    },
+    {
+      "planId": "P8::basic",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "$60 Copayment",
+        "details": "delivery is 30% after ded, postpartum and others are $25/$60 (PCP/specialist office visit))"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 Baylor Scott & White Health Plan brochure (RI 73-881)",
+        "page": "36",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-881.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Maternity care: nothing for prenatal care, the first postpartum visit and inpatient professional delivery services; $60 per office visit for later postpartum visits (page 37). The estimate's maternity professional charge is the delivery, so it costs nothing. The hospital stay is paid as for illness (Section 5(c))."
+    },
+    {
+      "planId": "P8::standard",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "$60 Copayment",
+        "details": "delivery is 30% after ded, postpartum and others are $25/$60 (PCP/specialist office visit))"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 Baylor Scott & White Health Plan brochure (RI 73-881)",
+        "page": "36",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-881.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Maternity care: nothing for prenatal care, the first postpartum visit and inpatient professional delivery services; $60 per office visit for later postpartum visits (page 37). The estimate's maternity professional charge is the delivery, so it costs nothing. The hospital stay is paid as for illness (Section 5(c))."
+    },
+    {
+      "planId": "RE::value",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "$75",
+        "details": "delivery is 30% after ded, postpartum and others are $30/$75 (PCP/specialist office visit))"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 Baylor Scott & White Health Plan brochure (RI 73-881)",
+        "page": "36",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-881.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Maternity care: nothing for prenatal care, the first postpartum visit and inpatient professional delivery services; $75 per office visit for later postpartum visits (page 37). The estimate's maternity professional charge is the delivery, so it costs nothing. The hospital stay is paid as for illness (Section 5(c))."
+    },
+    {
+      "planId": "YZ::value",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "$75",
+        "details": "delivery is 30% after ded, postpartum and others are $30/$75 (PCP/specialist office visit))"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 Baylor Scott & White Health Plan brochure (RI 73-881)",
+        "page": "36",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-881.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Maternity care: nothing for prenatal care, the first postpartum visit and inpatient professional delivery services; $75 per office visit for later postpartum visits (page 37). The estimate's maternity professional charge is the delivery, so it costs nothing. The hospital stay is paid as for illness (Section 5(c))."
     }
   ],
   "familyLimits": [

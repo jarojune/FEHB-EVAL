@@ -309,7 +309,7 @@
           }
           if (eff.type === "copay") {
             let copay = eff.amount * (eff.perDay ? Math.max(1, days || 1) : 1);
-            if (eff.capPerAdmission !== null) copay = Math.min(copay, eff.capPerAdmission);
+            if (eff.capPerAdmission != null) copay = Math.min(copay, eff.capPerAdmission);
             // If the deductible consumed part of the charge, the copay applies to the remaining charge.
             cost = dedPart + (rest > 0 ? Math.min(copay, rest) : 0);
           } else if (eff.type === "coinsurance") {
@@ -317,7 +317,7 @@
             let copayPart = 0;
             if (eff.plusCopay) {
               let c = eff.plusCopay.amount * (eff.plusCopay.perDay ? Math.max(1, days || 1) : 1);
-              if (eff.plusCopay.capPerAdmission !== null) c = Math.min(c, eff.plusCopay.capPerAdmission);
+              if (eff.plusCopay.capPerAdmission != null) c = Math.min(c, eff.plusCopay.capPerAdmission);
               copayPart = Math.min(c, rest);
             }
             // Coinsurance can have a per-fill or per-visit floor and ceiling, e.g. "40% or $75, whichever is

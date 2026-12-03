@@ -1,6 +1,6 @@
 # Calculation Methodology
 
-**Methodology version:** 1.4.1 · **Engine:** `src/engine.js` 1.3.0 · **Assumptions:** `src/assumptions.js` 2027.2
+**Methodology version:** 1.4.2 · **Engine:** `src/engine.js` 1.3.0 · **Assumptions:** `src/assumptions.js` 2027.2
 
 This document states exactly how the comparator turns source data and user inputs into numbers. Section numbers in brackets refer to `designdoc.md`.
 
@@ -124,6 +124,8 @@ Some workbook entries are wrong or incomplete compared with the plan brochure. F
 
 The same file corrects deductibles, out-of-pocket maximums and account amounts that the workbook gives wrongly (`amounts`). For 2027, Medical Mutual of Ohio Basic's Self Only out-of-pocket maximum is $6,500 (brochure RI 73-017, page 23); the workbook lists $6,000, the Standard Option's amount. The corrected amount is also the per-person limit for its Self Plus One and Self and Family enrollments (§3.2).
 
+When a brochure's rule can't be expressed exactly, the correction uses the nearest form the engine supports and its note says how. For example, SAMBA charges a $250 copay per confinement, nothing for room and board and 15% (High) or 20% (Standard) of other hospital charges, and splits a flat-rate bill 30% room and board, 70% other. The correction is the $250 copay plus 10.5% or 14% of the rest of the charge.
+
 The build applies a correction only if the workbook text still matches exactly; otherwise the build fails, so a stale correction is never used. A corrected term counts as high confidence. In the detail view it is labeled "Corrected from brochure", with its citation. `reports/overrides-applied.csv` lists every correction applied. How to write one is in `docs/overrides.md`.
 
 ## 8. Default assumptions
@@ -213,4 +215,19 @@ Each line is rounded to cents; totals are rounded to cents; the results table di
 
 ## 10. Known simplifications
 
-Without the per-person split, deductibles, out-of-pocket maximums, visit limits and thresholds assume use is spread evenly across the household (§3.1, §3.2); with it, "everyone else" counts as one person; a separate hospital deductible is one household pool; limits per condition or time period are not enforced; facility deductibles other than an annual hospital deductible (for example "after $250/$500 facility deductible") are not modeled; lower cost sharing for children not modeled (the adult amount is used); where a cost share depends on whether a primary care provider or a specialist provides the service, the workbook's value is used; claim order fixed; ER visits assumed not to lead to admission.
+Without the per-person split, deductibles, out-of-pocket maximums, visit limits and thresholds assume use is spread evenly across the household (§3.1, §3.2); with it, "everyone else" counts as one person; a separate hospital deductible is one household pool; limits per condition or time period are not enforced; facility deductibles other than an annual hospital deductible (for example "after $250/$500 facility deductible") are not modeled; claim order fixed; ER visits assumed not to lead to admission.
+
+Where the source gives a different cost share for part of a service, or for some people or places, the estimate uses the workbook's main value and the term carries a note saying so. These terms are not counted as low confidence:
+
+- children (for example "$0 copay under age 18");
+- primary care vs specialist providers;
+- lab tests vs X-rays, when both are copays or free (a lab copay next to coinsurance stays low confidence);
+- group vs individual therapy visits;
+- virtual vs in-person urgent care;
+- out-of-area emergency and urgent care;
+- the plan's own facilities or named labs (for example "$0 copay for services rendered in SALUS facility");
+- accidental injury care within 72 hours, which some plans cover in full;
+- maternity stays named in the general hospital admission field (the childbirth estimate uses the maternity fields);
+- specific items such as breast pumps or breast MRIs.
+
+Wording with no effect on cost, such as prior-authorization reminders or "based on semiprivate room rate", is recognized and ignored. A few workbook typos (for example "deductilble") are corrected before parsing.
