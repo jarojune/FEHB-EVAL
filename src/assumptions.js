@@ -14,27 +14,30 @@
   const ASSUMPTIONS_SOURCE =
     "Defaults are national averages for people with employer coverage, taken from published analyses " +
     "by KFF, the Health Care Cost Institute (HCCI) and the Maine Bureau of Insurance. Medical prices are " +
-    "adjusted to 2025 dollars with the BLS medical care services price index. A few values have no " +
+    "adjusted to 2025 dollars with BLS consumer price indexes for medical care. A few values have no " +
     "published source and are the tool author's estimates; they are marked. Real prices vary widely by " +
     "area, provider and plan.";
 
-  // Price adjustment: BLS CPI-U, Medical care services, U.S. city average (series CUUR0000SAM2),
-  // annual averages. factor = index[BASE_YEAR] / index[source data year].
-  const PRICE_INDEX = {
-    series: "CUUR0000SAM2",
-    name: "BLS CPI-U Medical care services (annual average)",
-    baseYear: 2025,
-    values: { 2018: 517.805, 2021: 573.096, 2022: 597.710, 2023: 595.636, 2025: 632.777 },
+  // Price adjustment to 2025 dollars with BLS CPI-U indexes (U.S. city average, annual averages,
+  // read from FRED). factor = index[baseYear] / index[source data year]. Medical services use
+  // Medical care services; drugs use Medical care commodities (the Prescription drugs series is
+  // no longer published on FRED).
+  const PRICE_INDEXES = {
+    medical: {
+      series: "CUUR0000SAM2", name: "BLS CPI-U Medical care services (annual average)", baseYear: 2025,
+      values: { 2018: 517.805, 2021: 573.096, 2022: 597.710, 2023: 595.636, 2025: 632.777 },
+    },
+    drugs: {
+      series: "CUUR0000SAM1", name: "BLS CPI-U Medical care commodities (annual average)", baseYear: 2025,
+      values: { 2023: 404.309, 2024: 412.836, 2025: 416.730 },
+    },
   };
 
-  function indexFor(dataYear) {
-    if (Array.isArray(dataYear)) {
-      return dataYear.reduce((a, y) => a + PRICE_INDEX.values[y], 0) / dataYear.length;
-    }
-    return PRICE_INDEX.values[dataYear];
-  }
-  function adjustmentFactor(dataYear) {
-    return PRICE_INDEX.values[PRICE_INDEX.baseYear] / indexFor(dataYear);
+  function adjustmentFactor(dataYear, indexKey) {
+    const idx = PRICE_INDEXES[indexKey || "medical"];
+    const at = (y) => idx.values[y];
+    const base = Array.isArray(dataYear) ? dataYear.reduce((a, y) => a + at(y), 0) / dataYear.length : at(dataYear);
+    return at(idx.baseYear) / base;
   }
 
   // Citable sources. Every default with basis "cited" or "derived" refers to one of these.
@@ -90,7 +93,7 @@
     },
   };
 
-  // basis.kind: "cited"  - value = basis.original x adjustmentFactor(basis.dataYear), rounded to dollars
+  // basis.kind: "cited"  - value = basis.original x adjustmentFactor(basis.dataYear, basis.index), rounded to dollars
   //                        (or basis.original itself when basis.adjusted is false);
   //             "derived" - computed from a cited value as explained in basis.note;
   //             "author"  - the tool author's estimate; no published source.
@@ -154,23 +157,23 @@
   ];
 
   // Drug costs are the gross cost per 30-day prescription (before manufacturer rebates), because
-  // pharmacy coinsurance is applied to the pre-rebate price. They are 2023 values and are not
-  // inflation-adjusted.
+  // pharmacy coinsurance is applied to the pre-rebate price. 2023 values, adjusted to 2025 dollars
+  // with the Medical care commodities index.
   const RX = [
-    { key: "preventive", label: "Preventive drugs and vaccines", cost: 28,
+    { key: "preventive", label: "Preventive drugs and vaccines", cost: 29,
       help: "Drugs on the plan's $0 preventive list, such as some vaccines and contraceptives.",
       basis: { kind: "derived", source: "maineRx", note: "Assumed equal to a generic fill; most preventive-list drugs are generics. Usually $0, so it rarely affects results." } },
-    { key: "generic", label: "Generic drugs", cost: 28, help: "Cost per 30-day fill.",
-      basis: { kind: "cited", source: "maineRx", original: 27.92, dataYear: 2023, adjusted: false,
+    { key: "generic", label: "Generic drugs", cost: 29, help: "Cost per 30-day fill.",
+      basis: { kind: "cited", source: "maineRx", original: 27.92, dataYear: 2023, index: "drugs",
         note: "Gross cost per generic prescription ($64.5M / 2.31M fills)." } },
-    { key: "preferredBrand", label: "Preferred brand-name drugs", cost: 497, help: "Cost per 30-day fill.",
-      basis: { kind: "cited", source: "maineRx", original: 497.24, dataYear: 2023, adjusted: false,
+    { key: "preferredBrand", label: "Preferred brand-name drugs", cost: 513, help: "Cost per 30-day fill.",
+      basis: { kind: "cited", source: "maineRx", original: 497.24, dataYear: 2023, index: "drugs",
         note: "Gross cost per brand-name prescription ($162.3M / 326,448 fills)." } },
-    { key: "nonPreferred", label: "Non-preferred drugs", cost: 497, help: "Cost per 30-day fill.",
+    { key: "nonPreferred", label: "Non-preferred drugs", cost: 513, help: "Cost per 30-day fill.",
       basis: { kind: "derived", source: "maineRx", note: "Assumed equal to the brand-name average; the source does not separate preferred and non-preferred drugs." } },
-    { key: "specialty", label: "Specialty drugs", cost: 6071,
+    { key: "specialty", label: "Specialty drugs", cost: 6258,
       help: "Cost per 30-day fill. Specialty drugs often dominate total cost.",
-      basis: { kind: "cited", source: "maineRx", original: 6071.26, dataYear: 2023, adjusted: false,
+      basis: { kind: "cited", source: "maineRx", original: 6071.26, dataYear: 2023, index: "drugs",
         note: "Gross cost per specialty prescription ($316.0M / 52,047 fills)." } },
   ];
 
@@ -186,7 +189,7 @@
       s += fmt(b.original);
       const yr = Array.isArray(b.dataYear) ? b.dataYear[0] + "-" + b.dataYear[b.dataYear.length - 1] : b.dataYear;
       if (yr) s += " (" + yr + ")";
-      if (b.adjusted !== false && b.dataYear) s += ", × " + adjustmentFactor(b.dataYear).toFixed(3) + " to " + PRICE_INDEX.baseYear + " dollars";
+      if (b.adjusted !== false && b.dataYear) s += ", × " + adjustmentFactor(b.dataYear, b.index).toFixed(3) + " to " + PRICE_INDEXES[b.index || "medical"].baseYear + " dollars";
       s += ". ";
     }
     return s + b.note;
@@ -243,7 +246,7 @@
   }
 
   return {
-    ASSUMPTIONS_VERSION, ASSUMPTIONS_SOURCE, PRICE_INDEX, SOURCES, SERVICES, RX, PRESETS, HOUSEHOLD_FACTOR,
+    ASSUMPTIONS_VERSION, ASSUMPTIONS_SOURCE, PRICE_INDEXES, SOURCES, SERVICES, RX, PRESETS, HOUSEHOLD_FACTOR,
     presetFor, defaultAssumptions, adjustmentFactor, describeBasis,
   };
 });

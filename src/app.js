@@ -258,9 +258,9 @@
       list.append(h("li", null, h("strong", null, src.short + ": "), src.publisher + ", \u201c" + src.title + ",\u201d published " + src.published + ". Data: " + src.data + ". ",
         h("a", { href: src.url, rel: "noopener noreferrer", target: "_blank" }, src.url)));
     }
-    const pi = A.PRICE_INDEX;
-    list.append(h("li", null, h("strong", null, "Price adjustment: "), "medical prices are converted to " + pi.baseYear + " dollars with the " + pi.name + ", series " + pi.series +
-      ". Drug costs are 2023 values and are not adjusted. Source: U.S. Bureau of Labor Statistics, via FRED (Federal Reserve Bank of St. Louis)."));
+    const mi = A.PRICE_INDEXES.medical, di = A.PRICE_INDEXES.drugs;
+    list.append(h("li", null, h("strong", null, "Price adjustment: "), "medical prices are converted to " + mi.baseYear + " dollars with the " + mi.name + " (series " + mi.series +
+      "), and drug costs with the " + di.name + " (series " + di.series + "). Source: U.S. Bureau of Labor Statistics, via FRED (Federal Reserve Bank of St. Louis)."));
   }
 
   function renderUse() {

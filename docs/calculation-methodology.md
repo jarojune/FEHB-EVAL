@@ -96,7 +96,7 @@ Medical prices are converted to 2025 dollars with the BLS CPI-U Medical care ser
 
 The factor is the 2025 value divided by the value for the source's data year. For a multi-year source (2021–2023), the divisor is the average of those years (588.814, factor 1.0747). Results are rounded to whole dollars.
 
-Drug costs are not adjusted. They are 2023 values, and a prescription-drug price index was not used.
+Drug costs are converted with the BLS CPI-U Medical care commodities index (series CUUR0000SAM1): 2023 = 404.309, 2024 = 412.836, 2025 = 416.730, so the 2023 factor is 1.0307. This index covers prescription drugs plus over-the-counter drugs and medical supplies. The CPI-U Prescription drugs series (CUUR0000SEMF01) is no longer available on FRED, so this index is the closest substitute.
 
 ### 8.2 Medical services
 
@@ -135,11 +135,11 @@ The facility/professional splits stay as the author's estimates: outpatient surg
 
 | Drug category | Cost per 30-day fill | Basis |
 |---|---:|---|
-| Preventive | $28 | Derived: same as a generic fill (most preventive-list drugs are generics) |
-| Generic | $28 | Cited: Maine BOI 2025, $27.92 |
-| Preferred brand | $497 | Cited: Maine BOI 2025, $497.24 |
-| Non-preferred | $497 | Derived: same as brand. The source doesn't split preferred and non-preferred. |
-| Specialty | $6,071 | Cited: Maine BOI 2025, $6,071.26 |
+| Preventive | $29 | Derived: same as a generic fill (most preventive-list drugs are generics) |
+| Generic | $29 | Cited: Maine BOI 2025, $27.92 (2023) × 1.0307 |
+| Preferred brand | $513 | Cited: Maine BOI 2025, $497.24 (2023) × 1.0307 |
+| Non-preferred | $513 | Derived: same as brand. The source doesn't split preferred and non-preferred. |
+| Specialty | $6,258 | Cited: Maine BOI 2025, $6,071.26 (2023) × 1.0307 |
 
 The source reports, for each drug type, the number of 30-day prescriptions and the gross cost, for seven commercial carriers in Maine in plan year 2023. Each default is gross cost divided by prescriptions. Gross cost is used rather than net cost (after manufacturer rebates; the report's headline figures are $27, $327 and $4,431) because pharmacy coinsurance applies to the price before rebates. These figures come from a single state.
 
@@ -152,7 +152,7 @@ The source reports, for each drug type, the number of 30-day prescriptions and t
 - **HCCI 2026b:** "Most spending on imaging services went to CT scans, x-rays and ultrasounds", Health Care Cost Institute, June 9, 2026. Employer-sponsored insurance, 2022. <https://healthcostinstitute.org/all-hcci-reports/most-spending-on-imaging-services-went-to-ct-scans-x-rays-and-ultrasounds/>
 - **HealthPrices.org:** "Physical Therapy, Exercises", national average for employer-sponsored insurance (range $120–$186). Health Care Cost Institute, site launched October 29, 2024. <https://www.healthprices.org/physical-therapy-exercises/national>
 - **Maine BOI 2025:** "Report on Data Call Related to Prescription Drug Coverage of Generics and Biosimilars", Maine Bureau of Insurance, May 2025. Section III, All Carriers, plan year 2023. <https://lldc.mainelegislature.org/Open/Rpts/hg9397_5_m2m345_2025.pdf>
-- **Price index:** U.S. Bureau of Labor Statistics, CPI-U Medical care services, series CUUR0000SAM2, annual averages, via FRED: <https://fred.stlouisfed.org/series/CUUR0000SAM2>
+- **Price indexes:** U.S. Bureau of Labor Statistics, CPI-U annual averages, via FRED: Medical care services, series CUUR0000SAM2 <https://fred.stlouisfed.org/series/CUUR0000SAM2>; Medical care commodities, series CUUR0000SAM1 <https://fred.stlouisfed.org/series/CUUR0000SAM1>
 
 All figures were checked against the source pages in December 2026. When a default changes, update `src/assumptions.js`, this section, and `ASSUMPTIONS_VERSION`.
 

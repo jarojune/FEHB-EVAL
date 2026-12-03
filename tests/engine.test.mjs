@@ -197,7 +197,7 @@ test("assumptions: every default has a basis, and cited values reproduce from th
     if (b.kind === "author") return;
     assert.ok(A.SOURCES[b.source], key + ": unknown source " + b.source);
     if (b.kind === "cited" && money) {
-      const expected = b.adjusted === false ? b.original : b.original * A.adjustmentFactor(b.dataYear);
+      const expected = b.adjusted === false ? b.original : b.original * A.adjustmentFactor(b.dataYear, b.index);
       assert.ok(Number.isFinite(expected), key + ": cannot reproduce (missing index year?)");
       assert.equal(value, Math.round(expected), key + ": default does not match source x adjustment");
     }
@@ -211,5 +211,6 @@ test("assumptions: every default has a basis, and cited values reproduce from th
     for (const f of ["short", "title", "publisher", "published", "data", "url"]) assert.ok(src[f], id + ": source needs " + f);
     assert.match(src.url, /^https:\/\//, id + ": url must be https");
   }
-  assert.ok(A.PRICE_INDEX.values[A.PRICE_INDEX.baseYear], "price index needs the base year");
+  for (const [k, idx] of Object.entries(A.PRICE_INDEXES)) assert.ok(idx.values[idx.baseYear], k + " price index needs the base year");
+  for (const r of A.RX) if (r.basis.kind === "cited") assert.equal(r.basis.index, "drugs", "rx " + r.key + ": drugs use the drug price index");
 });
