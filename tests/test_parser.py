@@ -252,5 +252,47 @@ class OverrideTests(unittest.TestCase):
         self.assertTrue(any("planYear must be 2026" in e for e in errors), errors)
 
 
+def _family(**kw):
+    e = {"planId": "B6::hdhp", "network": "both", "limit": "deductible", "mode": "aggregate",
+         "citation": {"document": "2027 Example brochure (RI 73-000)", "page": "27"}, "reviewed": "2026-12-03",
+         "note": "There is no individual deductible with family coverage."}
+    e.update(kw)
+    return e
+
+
+class FamilyLimitTests(unittest.TestCase):
+    def load(self, entries):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "2027.json"), "w") as f:
+                json.dump({"planYear": 2027, "overrides": [], "familyLimits": entries}, f)
+            return ovr.load_family(d, 2027)
+
+    def test_valid_entries(self):
+        entries, errors = self.load([_family(), _family(planId="UX::basicoption", network="in", limit="oopMax",
+                                                        mode="embedded", perPerson=6500)])
+        self.assertEqual(errors, [])
+        rule = ovr.family_rule(entries[1])
+        self.assertEqual(rule["perPerson"], 6500)
+        self.assertEqual(rule["citation"], "2027 Example brochure (RI 73-000), page 27")
+        self.assertNotIn("perPerson", ovr.family_rule(entries[0]))
+
+    def test_invalid_entries_are_rejected(self):
+        bad = [
+            _family(planId="A", mode="split"),
+            _family(planId="B", limit="copay"),
+            _family(planId="C", network="all"),
+            _family(planId="D", perPerson=500),  # perPerson needs mode embedded
+            _family(planId="E", mode="embedded", perPerson=-1),
+            _family(planId="F", citation={"document": "x"}),
+            _family(planId="G", extra=1),
+            _family(planId="H", note=" "),
+        ]
+        _, errors = self.load(bad)
+        for i in range(1, len(bad) + 1):
+            self.assertTrue(any(e.startswith(f"family limit #{i} ") for e in errors), (i, errors))
+        _, errors = self.load([_family(), _family(network="in")])
+        self.assertTrue(any("duplicate" in e for e in errors), errors)
+
+
 if __name__ == "__main__":
     unittest.main()

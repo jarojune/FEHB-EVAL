@@ -10,7 +10,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const ENGINE_VERSION = "1.2.0";
+  const ENGINE_VERSION = "1.3.0";
 
   // Must match TERM_DEFAULTS in pipeline/build_data.py.
   const TERM_DEFAULTS = {
@@ -100,11 +100,46 @@
     return f && f.status === "amount" ? f.value : null;
   }
 
+  /**
+   * How a plan's deductible and out-of-pocket maximums apply to each person (methodology §3.2).
+   * For each of deductible, oopMax and rxOopMax returns { family, perPerson, mode, rule }:
+   * family is the household limit; perPerson is the most one person pays toward it, or null when
+   * there is no separate per-person limit. Unless the plan's data records a brochure rule
+   * (b.familyLimits), limits are "embedded" at the Self Only amount.
+   */
+  function familyLimits(b, enrollmentType) {
+    const fin = b.financial[enrollmentType];
+    const self = b.financial["Self"];
+    const rules = b.familyLimits || {};
+    const one = (field, family, selfValue) => {
+      const rule = rules[field] || null;
+      if (enrollmentType === "Self") return { family, perPerson: null, mode: "self", rule: null };
+      const mode = rule ? rule.mode : "embedded";
+      let perPerson = null;
+      if (mode === "embedded" && family !== null) {
+        perPerson = rule && typeof rule.perPerson === "number" ? rule.perPerson : selfValue;
+        if (perPerson !== null && perPerson >= family) perPerson = null; // a per-person limit at or above the family limit never binds
+      }
+      return { family, perPerson, mode, rule };
+    };
+    return {
+      deductible: one("deductible", moneyValue(fin.deductible), self ? moneyValue(self.deductible) : null),
+      oopMax: one("oopMax", moneyValue(fin.oopMax), self ? moneyValue(self.oopMax) : null),
+      rxOopMax: one("rxOopMax", fin.rxOopMode === "separate" ? moneyValue(fin.rxOopMax) : null,
+        self && self.rxOopMode === "separate" ? moneyValue(self.rxOopMax) : null),
+    };
+  }
+
   // ---------------------------------------------------------------- estimate
   /**
    * Estimate one plan's annual cost.
    * inputs: { enrollmentType, rateCategory, frequency, use:{svc:n}, rx:{cat:n},
-   *           allowed:{svc:$}, days:{svc:n}, rxCost:{cat:$}, chargeFactor? }
+   *           allowed:{svc:$}, days:{svc:n}, rxCost:{cat:$}, chargeFactor?, people?,
+   *           persons?: [{use, rx}, ...] }
+   * use and rx are household counts, assumed spread evenly over the household. persons, when given
+   * for a Self Plus One or Self & Family enrollment, replaces them with each person's own counts
+   * (Person 1, Person 2, and for Self & Family everyone else together), so per-person deductibles,
+   * out-of-pocket maximums and visit limits apply to each person separately.
    * catalog: { services:[{key,label}], rx:[{key,label}] } in processing order.
    */
   function estimate(data, plan, inputs, catalog) {
@@ -137,41 +172,58 @@
       return result;
     }
 
+    // Who used the care. In household mode one accumulator ("hh") stands for everyone, with
+    // per-person limits multiplied by the number of people: exact when use is spread evenly.
+    const people = inputs.people || PEOPLE_FOR_LIMITS[inputs.enrollmentType] || 1;
+    const persons = inputs.enrollmentType !== "Self" && Array.isArray(inputs.persons) && inputs.persons.length ? inputs.persons : null;
+    const mult = (p) => (persons ? 1 : people);
+    const unitsFor = (kind, key) => (persons
+      ? persons.map((x) => Math.max(0, Math.floor((x && x[kind] && x[kind][key]) || 0)))
+      : [Math.max(0, Math.floor(inputs[kind][key] || 0))]);
+    const personKey = (i) => (persons ? i : "hh");
+    const lims = familyLimits(b, inputs.enrollmentType);
+    result.limits = lims;
+
     // Deductible
-    let dedRemaining = 0;
-    if (fin.deductible.status === "amount") dedRemaining = fin.deductible.value;
-    else if (fin.deductible.status === "missing") result.assumptions.push("Deductible is blank in the source data; assumed no deductible");
+    const ded = lims.deductible;
+    const dedFamily = ded.family === null ? 0 : ded.family;
+    let dedUsedHH = 0;
+    const dedUsed = {};
+    const dedRoom = (p) => {
+      let r = dedFamily - dedUsedHH;
+      if (ded.perPerson !== null) r = Math.min(r, ded.perPerson * mult(p) - (dedUsed[p] || 0));
+      return Math.max(0, r);
+    };
+    if (fin.deductible.status === "missing") result.assumptions.push("Deductible is blank in the source data; assumed no deductible");
     else if (fin.deductible.status === "unparsed") {
       result.unresolved.push("Deductible could not be read: " + fin.deductible.raw);
     }
 
-    // OOP limits
+    // OOP limits: a household pool for medical (plus drugs when combined) and one for drugs when separate.
     const medOop = result.oopMax;
     const rxOop = result.rxOopMax;
     if (medOop === null) result.assumptions.push("No in-network out-of-pocket maximum in the source data; spending is not capped");
     if (fin.rxOopConfidence === "low")
       result.lowConfidence.push("Prescription out-of-pocket maximum treated as " + fin.rxOopMode + " from source text: " + (fin.rxOopDetails || fin.rxOopMax.raw));
-    let medOopUsed = 0, rxOopUsed = 0;
-    const people = inputs.people || PEOPLE_FOR_LIMITS[inputs.enrollmentType] || 1;
+    const medPool = { lim: lims.oopMax, used: 0, by: {} };
+    const rxPool = { lim: lims.rxOopMax, used: 0, by: {} };
     const limitUsed = {}, thresholdUsed = {}, sepDedRemaining = {};
+    const personCost = {};
     let visitRulesApplied = false;
 
-    const applyOop = (cost, isRx) => {
-      if (isRx && fin.rxOopMode === "separate") {
-        if (rxOop === null) return cost;
-        const room = Math.max(0, rxOop - rxOopUsed);
-        const c = Math.min(cost, room);
-        rxOopUsed += c;
-        return c;
-      }
-      if (medOop === null) return cost;
-      const room = Math.max(0, medOop - medOopUsed);
-      const c = Math.min(cost, room);
-      medOopUsed += c;
+    const applyOop = (cost, isRx, p) => {
+      const pool = isRx && fin.rxOopMode === "separate" ? rxPool : medPool;
+      if (pool.lim.family === null) return cost;
+      let room = pool.lim.family - pool.used;
+      if (pool.lim.perPerson !== null) room = Math.min(room, pool.lim.perPerson * mult(p) - (pool.by[p] || 0));
+      const c = Math.min(cost, Math.max(0, room));
+      pool.used += c;
+      pool.by[p] = (pool.by[p] || 0) + c;
       return c;
     };
 
-    const process = (key, label, compKey, t, units, chargePerUnit, days, isRx) => {
+    const process = (key, label, compKey, t, unitsBy, chargePerUnit, days, isRx) => {
+      const units = unitsBy.reduce((a, n) => a + n, 0);
       const line = {
         service: key, label, component: compKey, units, allowedPerUnit: round2(chargePerUnit), raw: t ? t.raw : "",
         details: t ? t.details : "", towardDeductible: 0, memberCost: 0, basis: "", notes: [], status: "ok",
@@ -194,22 +246,25 @@
       const rule = deductibleRule(t, plan.optionType, key, isRx);
       line.basis = rule.basis;
       const noteRule = (r) => {
-        if (r.basis !== "source" && dedRemaining > 0 && !result.assumptions.includes(r.basis)) result.assumptions.push(r.basis);
+        if (r.basis !== "source" && dedFamily - dedUsedHH > 0 && !result.assumptions.includes(r.basis)) result.assumptions.push(r.basis);
       };
       if (t.type !== "nothing" && t.type !== "all") noteRule(rule);
       const afterTerm = t.after ? Object.assign({}, TERM_DEFAULTS, t.after.term) : null;
       const afterRule = afterTerm ? deductibleRule(afterTerm, plan.optionType, key, isRx) : null;
       let overLimit = 0, afterUnits = 0;
 
-      for (let i = 0; i < units; i++) {
-        const charge = chargePerUnit;
+      const charge = chargePerUnit;
+      const pay = (p, amount) => { line.memberCost += amount; personCost[p] = (personCost[p] || 0) + amount; };
+      for (let pi = 0; pi < unitsBy.length; pi++) {
+       const p = personKey(pi);
+       for (let i = 0; i < unitsBy[pi]; i++) {
         // Visit limit: units beyond the limit (per person, shared across services in a group) are not covered.
         if (t.limit) {
-          const g = t.limit.group || key;
+          const g = (t.limit.group || key) + "|" + p;
           const used = limitUsed[g] || 0;
-          if (used >= t.limit.units * people) {
+          if (used >= t.limit.units * mult(p)) {
             overLimit++;
-            line.memberCost += charge;
+            pay(p, charge);
             continue;
           }
           limitUsed[g] = used + 1;
@@ -217,10 +272,10 @@
         // Visit threshold: after the first N units (per person, possibly shared) a different cost share applies.
         let eff = t, effRule = rule;
         if (t.after) {
-          const g = "after:" + (t.after.group || key);
+          const g = "after:" + (t.after.group || key) + "|" + p;
           const n = thresholdUsed[g] || 0;
           thresholdUsed[g] = n + 1;
-          if (n >= t.after.units * people) {
+          if (n >= t.after.units * mult(p)) {
             eff = afterTerm; effRule = afterRule; afterUnits++;
             noteRule(afterRule);
           }
@@ -230,13 +285,15 @@
           cost = 0;
         } else if (eff.type === "all") {
           // Not covered: member pays the full allowed charge, outside the OOP maximum.
-          line.memberCost += charge;
+          pay(p, charge);
           continue;
         } else {
           let dedPart = 0;
-          if (effRule.applies && dedRemaining > 0) {
-            dedPart = Math.min(charge, dedRemaining);
-            dedRemaining -= dedPart;
+          const room = effRule.applies ? dedRoom(p) : 0;
+          if (room > 0) {
+            dedPart = Math.min(charge, room);
+            dedUsedHH += dedPart;
+            dedUsed[p] = (dedUsed[p] || 0) + dedPart;
             line.towardDeductible += dedPart;
           }
           let rest = charge - dedPart;
@@ -272,8 +329,8 @@
             cost = dedPart + copayPart + coins;
           }
         }
-        const capped = applyOop(cost, isRx);
-        line.memberCost += capped;
+        pay(p, applyOop(cost, isRx, p));
+       }
       }
       if (overLimit) {
         visitRulesApplied = true;
@@ -300,8 +357,8 @@
     };
 
     for (const svc of catalog.services) {
-      const units = Math.max(0, Math.floor(inputs.use[svc.key] || 0));
-      if (!units) continue;
+      const units = unitsFor("use", svc.key);
+      if (!units.some((n) => n > 0)) continue;
       const comps = b.services[svc.key] || {};
       const shares = COMPONENT_SHARES[svc.key];
       const allowed = (inputs.allowed[svc.key] || 0) * factor;
@@ -317,15 +374,32 @@
       }
     }
     for (const r of catalog.rx) {
-      const fills = Math.max(0, Math.floor(inputs.rx[r.key] || 0));
-      if (!fills) continue;
+      const fills = unitsFor("rx", r.key);
+      if (!fills.some((n) => n > 0)) continue;
       const entry = b.rx[r.key];
       const t = entry ? term(data, entry.term) : null;
       process(r.key, r.label, entry ? "Tier " + entry.tier + " " + entry.label : "", t, fills, (inputs.rxCost[r.key] || 0) * factor, 1, true);
     }
 
-    if (visitRulesApplied && people > 1) {
+    if (visitRulesApplied && people > 1 && !persons) {
       result.assumptions.push("Per-person visit limits and thresholds assume the household's use is spread evenly over " + people + " people");
+    }
+    // With household counts, per-person deductibles and out-of-pocket maximums assume an even spread,
+    // which gives the highest cost. Say so when concentrated use could have cost less.
+    const over = (used, lim) => lim.perPerson !== null && used > lim.perPerson;
+    if (!persons && people > 1 && (over(dedUsedHH, ded) || over(medPool.used, medPool.lim) || over(rxPool.used, rxPool.lim))) {
+      result.assumptions.push("Per-person deductible and out-of-pocket limits assume the household's use is spread evenly over " + people +
+        " people. If one person uses most of the care, these limits can lower the cost; use \u201cSplit by person\u201d to check");
+    }
+    if (persons && persons.length > 2 && persons.slice(2).some((x) => x && ([x.use, x.rx].some((m) => m && Object.values(m).some((n) => n > 0))))) {
+      result.assumptions.push("\u201cEveryone else\u201d is treated as one person for per-person limits; if that use is spread over several people, the estimate may be slightly high");
+    }
+    if (persons) {
+      result.byPerson = persons.map((_, i) => ({
+        cost: round2(personCost[i] || 0),
+        towardDeductible: round2(dedUsed[i] || 0),
+        towardOopMax: round2((medPool.by[i] || 0) + (rxPool.by[i] || 0)),
+      }));
     }
     result.medical = round2(result.medical);
     result.rx = round2(result.rx);
@@ -371,7 +445,7 @@
       const row = { plan, availability: avail, result: main, rangeLow: low.total, rangeHigh: high.total, presets: {} };
       if (presetInputs) {
         for (const [name, p] of Object.entries(presetInputs)) {
-          row.presets[name] = estimate(data, plan, Object.assign({}, inputs, { use: p.use, rx: p.rx }), catalog).total;
+          row.presets[name] = estimate(data, plan, Object.assign({}, inputs, { use: p.use, rx: p.rx, persons: null }), catalog).total;
         }
       }
       rows.push(row);
@@ -393,5 +467,5 @@
     return rows;
   }
 
-  return { ENGINE_VERSION, TERM_DEFAULTS, PEOPLE_FOR_LIMITS, term, availability, countyNeedsZip, premium, deductibleRule, estimate, compare, round2 };
+  return { ENGINE_VERSION, TERM_DEFAULTS, PEOPLE_FOR_LIMITS, term, availability, countyNeedsZip, premium, deductibleRule, familyLimits, estimate, compare, round2 };
 });

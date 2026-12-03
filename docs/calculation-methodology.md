@@ -1,6 +1,6 @@
 # Calculation Methodology
 
-**Methodology version:** 1.3.0 · **Engine:** `src/engine.js` 1.2.0 · **Assumptions:** `src/assumptions.js` 2027.2
+**Methodology version:** 1.4.0 · **Engine:** `src/engine.js` 1.3.0 · **Assumptions:** `src/assumptions.js` 2027.2
 
 This document states exactly how the comparator turns source data and user inputs into numbers. Section numbers in brackets refer to `designdoc.md`.
 
@@ -44,7 +44,7 @@ Services are processed in a fixed order (preventive, primary care, specialist, u
 | Separate hospital deductible | "$500 annual hospital deductible for inpatient & outpatient combined, then 20% coinsurance" | One household pool per year, used across all services that name it, paid before the cost share. It counts toward the OOP maximum. |
 | Per-day copay for N days | "$250/Day for up to 4 days" | Per-day copay capped at amount × N per stay. |
 
-Limits and thresholds in the source are per person. The engine models household totals, so it assumes use is spread evenly over 1, 2 or 3 people (Self, Self Plus One, Self & Family; the same factors that scale the presets). A limit of 20 visits therefore becomes 60 for a family. When this assumption changes a result, it is listed among the estimate's assumptions. Limits that apply per condition, per time period, or separately to habilitative and rehabilitative care are noted but not enforced.
+Limits and thresholds in the source are per person. With household counts, the engine assumes use is spread evenly over 1, 2 or 3 people (Self, Self Plus One, Self & Family; the same factors that scale the presets). A limit of 20 visits therefore becomes 60 for a family. When this assumption changes a result, it is listed among the estimate's assumptions. With use split by person (§3.2), each person has their own count. Limits that apply per condition, per time period, or separately to habilitative and rehabilitative care are noted but not enforced.
 
 Composite services split the allowed charge: outpatient surgery 70 % facility / 30 % surgeon; hospital admission 80 % facility / 20 % surgeon; childbirth 60 % facility / 40 % professional.
 
@@ -58,11 +58,38 @@ Composite services split the allowed charge: outpatient surgery 70 % facility / 
 6. Traditional plan, coinsurance → applies.
 7. Traditional plan, copay → does not apply.
 
-Rules 3–7 are assumptions and are listed in each plan's breakdown. The enrollment-type deductible is one household accumulator.
+Rules 3–7 are assumptions and are listed in each plan's breakdown. How the deductible applies to each person in a Self Plus One or Self & Family enrollment is in §3.2.
 
 ### Out-of-pocket maximum
 
-The enrollment-type in-network OOP maximum caps covered spending. The prescription maximum is treated as **combined** with the medical maximum when it is blank, equal to the medical maximum, or described as combined/included; otherwise as a **separate** accumulator (flagged low confidence). With no OOP maximum, spending is uncapped and the worst case is "Not bounded by available data".
+The enrollment-type in-network OOP maximum caps covered spending (per person as in §3.2). The prescription maximum is treated as **combined** with the medical maximum when it is blank, equal to the medical maximum, or described as combined/included; otherwise as a **separate** accumulator (flagged low confidence). With no OOP maximum, spending is uncapped and the worst case is "Not bounded by available data".
+
+### 3.2 Per-person (embedded) deductibles and out-of-pocket maximums
+
+For Self Plus One and Self & Family, the workbook gives only the family amount. Plan brochures say how it applies to each person:
+
+| Rule | Meaning | Used for |
+|---|---|---|
+| **Embedded** (default) | Each person's spending stops at a per-person amount; the household's stops at the family amount, whichever comes first. The per-person amount is the plan's Self Only amount. | Every deductible and out-of-pocket maximum without a brochure entry. Most brochures say so in words like "$350 per person ($700 per Self Plus One or Self and Family enrollment)". The Affordable Care Act also requires the out-of-pocket maximum to be embedded. |
+| **Aggregate** | Only the family amount: one person may have to meet all of it. | Plans whose brochure says so (below). |
+| **Embedded at another amount** | As embedded, with the brochure's per-person amount. | Plans whose brochure gives a per-person amount different from the workbook's Self Only amount. |
+
+Brochure rules are recorded in `familyLimits` in `pipeline/overrides/<year>.json`, each with its brochure page, and shown in the plan's detail view. 2027 entries:
+
+| Plan | Limit | Rule | Brochure |
+|---|---|---|---|
+| CareFirst BlueChoice HDHP (B6) | Deductible | Aggregate: "There is no individual deductible with family coverage." | RI 73-718, page 27 |
+| GEHA HDHP (34) | Deductible | Aggregate: "The Self Plus One or the Self and Family deductible can be satisfied by one or more family members." | RI 71-014, page 46 |
+| SelectHealth HDHP (WX) | Deductible | Aggregate: "The family deductible can be satisfied by one or more family members." | RI 73-865, page 88 |
+| UnitedHealthcare HDHP (V4) | Deductible | Aggregate: "The full Self plus One or Self and Family deductible must be satisfied …" | RI 73-891, page 22 |
+| APWU Consumer Driven Option (47) | Deductible | Aggregate: benefits begin after the family's combined expenses reach the family amount. | RI 71-004, page 89 |
+| Medical Mutual of Ohio Basic (UX) | Out-of-pocket maximum | Embedded at $6,500, the brochure's Self Only amount (the workbook lists $6,000). | RI 73-017, page 23 |
+
+FEP Standard Option, FEP Blue Focus and Baylor Scott & White (Standard and Basic) say that under Self Plus One "both family members must meet the individual deductible". With a family amount of twice the Self amount, that is the same as embedded. Aetna's HealthFund plans and UPMC's HDHP say one person who meets the Self Only amount is covered, which is also embedded. Kaiser Permanente Washington's HDHP brochure gives both $1,650 and $1,750 as the per-person deductible (page 170). The default, the $1,750 Self Only amount, is used; the two differ only when one person's spending falls between them.
+
+**Household counts (the default).** The engine keeps one household accumulator and assumes use is spread evenly over 1, 2 or 3 people, so a per-person limit becomes that many times the per-person amount, but never more than the family amount. With an even spread, no one person reaches a per-person limit before the household reaches the family amount, so household counts give the same result as before per-person limits were modeled. When spending passes a per-person amount, the estimate says that concentrated use could cost less and suggests splitting by person.
+
+**Split by person.** For Self Plus One and Self & Family the user can enter use for Person 1, Person 2 and (Self & Family) everyone else together. No names or other details are asked. Each person then has their own deductible, out-of-pocket and visit-limit counts, within the family amounts. Services are processed in the order of §3; within a service, Person 1 comes first. "Everyone else" is treated as one person, which can overstate costs if that use is spread over several people; the estimate notes this. Presets either spread their household counts evenly (remainders to Person 1, then Person 2) or put them all on Person 1. The light- and heavy-year columns always use household counts. The detail view shows each person's spending toward the deductible and out-of-pocket maximum.
 
 ## 4. Plan accounts [§12.7]
 
@@ -185,4 +212,4 @@ Each line is rounded to cents; totals are rounded to cents; the results table di
 
 ## 10. Known simplifications
 
-Household (not per-person) deductible and OOP; per-person visit limits and thresholds assume use is spread evenly across the household (§3.1); limits per condition or time period are not enforced; facility deductibles other than an annual hospital deductible (for example "after $250/$500 facility deductible") are not modeled; lower cost sharing for children not modeled (the adult amount is used); where a cost share depends on whether a primary care provider or a specialist provides the service, the workbook's value is used; claim order fixed; ER visits assumed not to lead to admission.
+Without the per-person split, deductibles, out-of-pocket maximums, visit limits and thresholds assume use is spread evenly across the household (§3.1, §3.2); with it, "everyone else" counts as one person; a separate hospital deductible is one household pool; limits per condition or time period are not enforced; facility deductibles other than an annual hospital deductible (for example "after $250/$500 facility deductible") are not modeled; lower cost sharing for children not modeled (the adult amount is used); where a cost share depends on whether a primary care provider or a specialist provides the service, the workbook's value is used; claim order fixed; ER visits assumed not to lead to admission.

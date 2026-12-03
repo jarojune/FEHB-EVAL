@@ -47,7 +47,7 @@
         else el.setAttribute(k, v === true ? "" : String(v));
       }
     }
-    for (const c of children.flat()) {
+    for (const c of children.flat(Infinity)) {
       if (c === null || c === undefined || c === false) continue;
       el.append(c instanceof Node ? c : document.createTextNode(String(c)));
     }
@@ -59,6 +59,11 @@
   const announce = (msg) => { $("live").textContent = msg; };
 
   // ------------------------------------------------------------------ state
+  const PERSON_LABELS = ["Person 1", "Person 2", "Everyone else"];
+  const PEOPLE_COLUMNS = { "Self Plus One": 2, "Self & Family": 3 };
+  function emptyPerson() {
+    return { use: Object.fromEntries(A.SERVICES.map((s) => [s.key, 0])), rx: Object.fromEntries(A.RX.map((r) => [r.key, 0])) };
+  }
   const defaults = A.defaultAssumptions();
   const state = {
     location: { state: "", county: "", zip: "" },
@@ -70,6 +75,10 @@
     allowed: Object.assign({}, defaults.allowed),
     days: Object.assign({}, defaults.days),
     rxCost: Object.assign({}, defaults.rxCost),
+    // Optional per-person counts (issue #4): Person 1, Person 2 and, for Self & Family, everyone else together.
+    split: false,
+    splitFill: "even",
+    persons: [0, 1, 2].map(() => emptyPerson()),
     acknowledged: false,
     sort: { key: "total", dir: 1 },
     filters: { network: "", optionType: "", hideInsufficient: false },
@@ -91,7 +100,43 @@
       allowed: Object.assign({}, state.allowed),
       days: Object.assign({}, state.days),
       rxCost: Object.assign({}, state.rxCost),
+      split: state.split,
+      splitFill: state.splitFill,
+      persons: splitActive() ? activePersons().map((p) => ({ use: Object.assign({}, p.use), rx: Object.assign({}, p.rx) })) : undefined,
     };
+  }
+
+  // ------------------------------------------------------------------ per-person split
+  const personColumns = (et) => PEOPLE_COLUMNS[et || state.enrollmentType] || 0;
+  const splitActive = () => state.split && personColumns() > 0;
+  const activePersons = () => state.persons.slice(0, personColumns());
+
+  /** Share household counts among n people: evenly (remainders to the first people) or all on Person 1. */
+  function distribute(use, rx, n, how) {
+    const out = [0, 1, 2].map(() => emptyPerson());
+    const share = (kind, key, v) => {
+      for (let i = 0; i < n; i++) out[i][kind][key] = how === "person1" ? (i === 0 ? v : 0) : Math.floor(v / n) + (i < v % n ? 1 : 0);
+    };
+    for (const s of A.SERVICES) share("use", s.key, use[s.key] || 0);
+    for (const r of A.RX) share("rx", r.key, rx[r.key] || 0);
+    return out;
+  }
+
+  /** Household counts are the sum of the people's counts while the split is on. */
+  function syncTotals() {
+    if (!splitActive()) return;
+    const ps = activePersons();
+    for (const s of A.SERVICES) state.use[s.key] = ps.reduce((a, p) => a + (p.use[s.key] || 0), 0);
+    for (const r of A.RX) state.rx[r.key] = ps.reduce((a, p) => a + (p.rx[r.key] || 0), 0);
+  }
+
+  /** Fit the people's counts to an enrollment type: fold "everyone else" into Person 2 when going to Self Plus One. */
+  function fitPersons(n) {
+    if (n === 2) {
+      const [, p2, p3] = state.persons;
+      for (const s of A.SERVICES) { p2.use[s.key] = (p2.use[s.key] || 0) + (p3.use[s.key] || 0); p3.use[s.key] = 0; }
+      for (const r of A.RX) { p2.rx[r.key] = (p2.rx[r.key] || 0) + (p3.rx[r.key] || 0); p3.rx[r.key] = 0; }
+    }
   }
 
   /** Strictly validate an imported scenario; throws with a readable message. */
@@ -99,7 +144,7 @@
     const fail = (m) => { throw new Error(m); };
     const isObj = (o) => o && typeof o === "object" && !Array.isArray(o);
     if (!isObj(s)) fail("Scenario must be a JSON object.");
-    const allowedTop = ["v", "planYear", "location", "enrollmentType", "rateCategory", "frequency", "use", "rx", "allowed", "days", "rxCost"];
+    const allowedTop = ["v", "planYear", "location", "enrollmentType", "rateCategory", "frequency", "use", "rx", "allowed", "days", "rxCost", "split", "splitFill", "persons"];
     for (const k of Object.keys(s)) if (!allowedTop.includes(k)) fail("Unexpected property: " + k);
     if (s.v !== SCENARIO_VERSION) fail("Unsupported scenario version.");
     if (s.planYear !== undefined && s.planYear !== DATA.meta.planYear) fail("Scenario is for plan year " + s.planYear + ", but this tool has " + DATA.meta.planYear + " data.");
@@ -142,6 +187,33 @@
     numMap("allowed", svcKeys, 10000000, false);
     numMap("days", svcKeys, 365, true);
     numMap("rxCost", rxKeys, 1000000, false);
+    out.split = false;
+    out.splitFill = "even";
+    if (s.split !== undefined) {
+      if (typeof s.split !== "boolean") fail("split must be true or false.");
+      out.split = s.split;
+    }
+    if (s.splitFill !== undefined) {
+      if (!["even", "person1"].includes(s.splitFill)) fail("splitFill must be \"even\" or \"person1\".");
+      out.splitFill = s.splitFill;
+    }
+    out.persons = [0, 1, 2].map(() => emptyPerson());
+    if (s.persons !== undefined) {
+      if (!Array.isArray(s.persons) || s.persons.length < 2 || s.persons.length > 3) fail("persons must list 2 or 3 people.");
+      s.persons.forEach((p, i) => {
+        if (!isObj(p)) fail("Each person must be an object.");
+        for (const k of Object.keys(p)) if (!["use", "rx"].includes(k)) fail("Unexpected person property: " + k);
+        for (const [kind, keys] of [["use", svcKeys], ["rx", rxKeys]]) {
+          if (p[kind] === undefined) continue;
+          if (!isObj(p[kind])) fail("persons[" + i + "]." + kind + " must be an object.");
+          for (const [k, v] of Object.entries(p[kind])) {
+            if (!keys.includes(k)) fail("Unexpected persons[" + i + "]." + kind + " entry: " + k);
+            if (typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > 1000) fail("Invalid value for persons[" + i + "]." + kind + "." + k);
+            out.persons[i][kind][k] = v;
+          }
+        }
+      });
+    }
     return out;
   }
 
@@ -149,7 +221,10 @@
     Object.assign(state, {
       location: s.location, enrollmentType: s.enrollmentType, rateCategory: s.rateCategory, frequency: s.frequency,
       use: s.use, rx: s.rx, allowed: s.allowed, days: s.days, rxCost: s.rxCost,
+      split: !!s.split, splitFill: s.splitFill || "even", persons: s.persons,
     });
+    if (personColumns() === 2) fitPersons(2);
+    syncTotals();
     renderCircumstances();
     renderUse();
     update();
@@ -263,12 +338,43 @@
       "), and drug costs with the " + di.name + " (series " + di.series + "). Source: U.S. Bureau of Labor Statistics, via FRED (Federal Reserve Bank of St. Louis)."));
   }
 
+  // Count cells: one household count, or one per person plus a total while the split is on.
+  function countCells(kind, key, label, what) {
+    if (!splitActive()) {
+      return [h("td", null, numInput(kind + "-" + key, state[kind][key], label + ": " + what, (n) => { state[kind][key] = n; }))];
+    }
+    const total = h("td", { class: "num total", id: kind + "-total-" + key }, String(state[kind][key] || 0));
+    const cells = activePersons().map((p, i) => h("td", null, numInput(kind + "-" + key + "-p" + (i + 1), p[kind][key] || 0,
+      PERSON_LABELS[i] + ", " + label + ": " + what, (n) => { p[kind][key] = n; syncTotals(); total.textContent = String(state[kind][key]); })));
+    return [...cells, total];
+  }
+
+  function countHeads(what) {
+    if (!splitActive()) return [h("th", { scope: "col" }, what)];
+    return [...activePersons().map((_, i) => h("th", { scope: "col" }, PERSON_LABELS[i])), h("th", { scope: "col" }, "Household total")];
+  }
+
+  function renderSplitControls() {
+    const n = personColumns();
+    $("split-controls").hidden = !n;
+    $("in-split").checked = state.split;
+    $("in-split-fill").value = state.splitFill;
+    $("split-fill-field").hidden = !splitActive();
+    $("split-hint").textContent = n === 3
+      ? "Count each person's use separately: Person 1, Person 2 and everyone else together. No names or other details are needed."
+      : "Count each person's use separately: Person 1 and Person 2. No names or other details are needed.";
+  }
+
   function renderUse() {
+    renderSplitControls();
+    clear($("use-head")).append(h("th", { scope: "col" }, "Service"), ...countHeads("Number per year"), h("th", { scope: "col" }, "Unit"),
+      h("th", { scope: "col" }, "Assumed allowed charge ($)"), h("th", { scope: "col" }, "Days per stay"));
+    clear($("rx-head")).append(h("th", { scope: "col" }, "Drug category"), ...countHeads("Fills per year"), h("th", { scope: "col" }, "Assumed cost per fill ($)"));
     const body = clear($("use-body"));
     for (const s of A.SERVICES) {
       body.append(h("tr", null,
         h("th", { scope: "row" }, h("span", { class: "svc" }, s.label), s.help ? h("span", { class: "help" }, s.help) : null, basisNote(s.basis, s.daysBasis)),
-        h("td", null, numInput("use-" + s.key, state.use[s.key], s.label + ": number per year", (n) => { state.use[s.key] = n; })),
+        ...countCells("use", s.key, s.label, "number per year"),
         h("td", null, h("span", { class: "unit" }, "per " + s.unit)),
         h("td", null, numInput("allowed-" + s.key, state.allowed[s.key], s.label + ": assumed allowed charge per " + s.unit, (n) => { state.allowed[s.key] = n; }, { money: true, decimal: true, max: 10000000 })),
         h("td", null, s.days ? numInput("days-" + s.key, state.days[s.key], s.label + ": days per " + s.unit, (n) => { state.days[s.key] = n; }, { max: 365 }) : h("span", { class: "muted" }, "—")),
@@ -278,7 +384,7 @@
     for (const r of A.RX) {
       rxBody.append(h("tr", null,
         h("th", { scope: "row" }, h("span", { class: "svc" }, r.label), r.help ? h("span", { class: "help" }, r.help) : null, basisNote(r.basis)),
-        h("td", null, numInput("rx-" + r.key, state.rx[r.key], r.label + ": fills per year", (n) => { state.rx[r.key] = n; })),
+        ...countCells("rx", r.key, r.label, "fills per year"),
         h("td", null, numInput("rxcost-" + r.key, state.rxCost[r.key], r.label + ": assumed cost per fill", (n) => { state.rxCost[r.key] = n; }, { money: true, decimal: true, max: 1000000 })),
       ));
     }
@@ -293,40 +399,54 @@
     if (isEmpty()) return "clear";
     return PRESET_NAMES.find((n) => {
       const p = A.presetFor(n, enrollmentType);
-      return sameCounts(state.use, p.use) && sameCounts(state.rx, p.rx);
+      if (!sameCounts(state.use, p.use) || !sameCounts(state.rx, p.rx)) return false;
+      if (!splitActive()) return true;
+      // With the split on, the preset is still "active" only if the people's counts are its standard split.
+      const d = distribute(p.use, p.rx, personColumns(), state.splitFill);
+      return activePersons().every((x, i) => sameCounts(x.use, d[i].use) && sameCounts(x.rx, d[i].rx));
     }) || null;
+  }
+
+  /** Set household counts; while the split is on, share them among the people as chosen. */
+  function setCounts(use, rx) {
+    state.use = Object.assign({}, use);
+    state.rx = Object.assign({}, rx);
+    if (splitActive()) state.persons = distribute(use, rx, personColumns(), state.splitFill);
   }
 
   function syncPresetUi() {
     const active = activePreset(state.enrollmentType);
     document.querySelectorAll("[data-preset]").forEach((b) => b.setAttribute("aria-pressed", String(b.getAttribute("data-preset") === active)));
     const note = $("use-note");
-    if (active && active !== "clear") note.textContent = "Showing the " + A.PRESETS[active].label.toLowerCase() + " for " + state.enrollmentType + ". Counts rescale automatically if you change enrollment type.";
+    if (active && active !== "clear") note.textContent = "Showing the " + A.PRESETS[active].label.toLowerCase() + " for " + state.enrollmentType +
+      (splitActive() ? (state.splitFill === "person1" ? ", all on Person 1" : ", spread evenly") : "") + ". Counts rescale automatically if you change enrollment type.";
     else if (active === "clear") note.textContent = "";
     else note.textContent = "You've edited these counts, so they won't rescale when you change enrollment type. Choose a preset to start over.";
   }
 
   function changeEnrollment(next) {
     const preset = activePreset(state.enrollmentType);
+    const wasSplit = splitActive();
     state.enrollmentType = next;
     if (preset && preset !== "clear") {
       const p = A.presetFor(preset, next);
-      state.use = p.use;
-      state.rx = p.rx;
-      renderUse();
+      setCounts(p.use, p.rx);
       announce(A.PRESETS[preset].label + " counts updated for " + next);
+    } else if (splitActive()) {
+      if (!wasSplit) state.persons = distribute(state.use, state.rx, personColumns(), state.splitFill);
+      else if (personColumns() === 2) fitPersons(2);
+      syncTotals();
     }
+    renderUse();
     update();
   }
 
   function loadPreset(name) {
     if (name === "clear") {
-      A.SERVICES.forEach((s) => (state.use[s.key] = 0));
-      A.RX.forEach((r) => (state.rx[r.key] = 0));
+      setCounts(emptyPerson().use, emptyPerson().rx);
     } else {
       const p = A.presetFor(name, state.enrollmentType);
-      state.use = p.use;
-      state.rx = p.rx;
+      setCounts(p.use, p.rx);
     }
     renderUse();
     update();
@@ -356,7 +476,7 @@
   ];
 
   function inputs() {
-    return Object.assign(scenario(), { location: state.location });
+    return Object.assign(scenario(), { location: state.location, persons: splitActive() ? activePersons() : null });
   }
 
   function update() {
@@ -468,6 +588,18 @@
       o.url ? [" · ", h("a", { href: o.url, rel: "noopener noreferrer", target: "_blank" }, "open brochure")] : null);
   }
 
+  /** How a family deductible or out-of-pocket maximum applies to each person (methodology §3.2). */
+  function familyNote(l) {
+    if (!l || l.mode === "self" || l.family === null) return null;
+    let text;
+    if (l.mode === "aggregate") text = "Aggregate: the whole family amount must be met, by one person or several, before it is satisfied for anyone.";
+    else if (l.perPerson !== null) text = "Embedded: no one person pays more than " + money2(l.perPerson) + "; the family amount stops everyone.";
+    else text = "Family amount only: it equals or is below the per-person amount.";
+    const r = l.rule;
+    return h("span", { class: "sub" }, text, r ? [" ", h("span", { class: "tag good", title: r.note }, "From brochure"), " " + r.citation,
+      r.url ? [" · ", h("a", { href: r.url, rel: "noopener noreferrer", target: "_blank" }, "open brochure")] : null] : null);
+  }
+
   function breakdownTable(r) {
     const res = r.result;
     const t = h("table", { class: "breakdown" },
@@ -507,12 +639,19 @@
       h("div", { class: "table-scroll" }, breakdownTable(r)),
       h("h3", null, "Deductible, limits and account (" + state.enrollmentType + ", in-network)"),
       h("dl", { class: "facts" },
-        h("dt", null, "Deductible"), h("dd", null, fmtField(fin.deductible)),
-        h("dt", null, "Out-of-pocket maximum"), h("dd", null, fmtField(fin.oopMax)),
+        h("dt", null, "Deductible"), h("dd", null, fmtField(fin.deductible), familyNote(res.limits && res.limits.deductible)),
+        h("dt", null, "Out-of-pocket maximum"), h("dd", null, fmtField(fin.oopMax), familyNote(res.limits && res.limits.oopMax)),
         h("dt", null, "Prescription out-of-pocket maximum"), h("dd", null, fmtField(fin.rxOopMax) + " — treated as " + fin.rxOopMode + (fin.rxOopDetails ? " (" + fin.rxOopDetails + ")" : "")),
         h("dt", null, "Account"), h("dd", null, p.benefits.in.accountType ? p.benefits.in.accountType + ": " + fmtField(fin.accountAmount) : "None"),
         h("dt", null, "Worst case (premium + limits − account)"), h("dd", null, res.worstCase === null ? "Not bounded by available data" : money2(res.worstCase))),
     );
+    if (res.byPerson) {
+      body.append(h("h3", null, "By person"), h("div", { class: "table-scroll" }, h("table", { class: "breakdown" },
+        h("thead", null, h("tr", null, h("th", { scope: "col" }, "Person"), h("th", { scope: "col", class: "num" }, "Toward deductible"),
+          h("th", { scope: "col", class: "num" }, "Toward out-of-pocket maximum"), h("th", { scope: "col", class: "num" }, "You pay (medical + drugs)"))),
+        h("tbody", null, res.byPerson.map((x, i) => h("tr", null, h("th", { scope: "row" }, PERSON_LABELS[i]),
+          h("td", { class: "num" }, money2(x.towardDeductible)), h("td", { class: "num" }, money2(x.towardOopMax)), h("td", { class: "num" }, money2(x.cost))))))));
+    }
     const listSection = (title, items, cls) => items.length ? [h("h3", null, title), h("ul", { class: cls }, items.map((x) => h("li", null, x)))] : [];
     body.append(...listSection("Unresolved terms (not included in the total)", res.unresolved, "warn-list"));
     body.append(...listSection("Low-confidence terms", res.lowConfidence, "warn-list"));
@@ -686,6 +825,20 @@
     bindCircumstances();
     document.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => loadPreset(b.getAttribute("data-preset"))));
     $("btn-reset-assumptions").addEventListener("click", resetAssumptions);
+    $("in-split").addEventListener("change", (e) => {
+      state.split = e.target.checked;
+      if (splitActive()) state.persons = distribute(state.use, state.rx, personColumns(), state.splitFill);
+      renderUse();
+      update();
+      announce(state.split ? "Use split by person" : "Use shown as household totals");
+    });
+    $("in-split-fill").addEventListener("change", (e) => {
+      state.splitFill = e.target.value;
+      if (splitActive()) state.persons = distribute(state.use, state.rx, personColumns(), state.splitFill);
+      renderUse();
+      update();
+      announce(state.splitFill === "person1" ? "All use moved to Person 1" : "Use spread evenly");
+    });
     $("btn-csv").addEventListener("click", exportCsv);
     $("btn-json").addEventListener("click", exportJson);
     $("btn-print").addEventListener("click", () => window.print());

@@ -35,7 +35,7 @@ except ImportError:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCHEMA_VERSION = "1.0.0"
-METHODOLOGY_VERSION = "1.3.0"
+METHODOLOGY_VERSION = "1.4.0"
 
 ENROLLMENT_TYPES = ["Self", "Self Plus One", "Self & Family"]
 FREQUENCY_PERIODS = {"Biweekly": 26, "Every Four weeks": 13, "Semi-Monthly": 24, "Monthly": 12}
@@ -466,6 +466,27 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
         if "in" not in bb or "out" not in bb:
             report.error(f"{p['id']}: missing in- or out-of-network benefits record")
 
+    # Family limits: how a family deductible or out-of-pocket maximum applies to each person. Plans
+    # without an entry use the default (embedded at the Self Only amount); see methodology §3.2.
+    fam_entries, fam_errors = ovr.load_family(OVERRIDES_DIR, year)
+    for e in fam_errors:
+        report.error(e)
+    for o in fam_entries if not fam_errors else []:
+        p = plans.get(o["planId"])
+        if p is None:
+            report.error(f"Family limit for {o['planId']} names a plan that does not exist")
+            continue
+        for side in (("in", "out") if o["network"] == "both" else (o["network"],)):
+            b = p.get("benefits", {}).get(side)
+            if b is None:
+                continue
+            b.setdefault("familyLimits", {})[o["limit"]] = ovr.family_rule(o)
+            report.overrides.append({"planId": o["planId"], "network": side, "field": f"Family {o['limit']} rule",
+                                     "raw": "", "details": "", "citation": ovr.family_rule(o)["citation"],
+                                     "reviewed": o["reviewed"], "reviewer": o.get("reviewer", ""),
+                                     "note": o["mode"] + ": " + o["note"]})
+    report.counts["familyLimitRules"] = len(fam_entries) if not fam_errors else 0
+
     # Data-quality checks on account contributions
     for p in plans.values():
         b = p.get("benefits", {}).get("in")
@@ -674,7 +695,8 @@ def finish(report: Report, reports_dir: str, data, year, out_dir=None) -> int:
         "warnings": report.warnings,
         "parserExceptionCount": len(report.exceptions),
         "parserExceptionsByConfidence": dict(Counter(e["confidence"] for e in report.exceptions)),
-        "overridesApplied": len(report.overrides),
+        "overridesApplied": report.counts.get("overridesApplied", 0),
+        "familyLimitRules": report.counts.get("familyLimitRules", 0),
     }
     with open(os.path.join(reports_dir, "data-validation-report.json"), "w") as f:
         json.dump(rep, f, indent=2)
@@ -695,7 +717,8 @@ def finish(report: Report, reports_dir: str, data, year, out_dir=None) -> int:
             plans = compact(data["plans"], table, {})
             json.dump({**data, "terms": table, "plans": plans}, f, separators=(",", ":"), ensure_ascii=False)
     print(f"Validation: {rep['status']}  errors={len(report.errors)}  warnings={len(report.warnings)}  "
-          f"parser exceptions={len(report.exceptions)}  overrides applied={len(report.overrides)}")
+          f"parser exceptions={len(report.exceptions)}  overrides applied={rep['overridesApplied']}  "
+          f"family limit rules={rep['familyLimitRules']}")
     for e in report.errors[:20]:
         print("  ERROR:", e)
     return 0 if not report.errors else 1

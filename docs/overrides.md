@@ -64,6 +64,32 @@ Term fields:
 | `plusCopay` | `{"amount": 200, "perDay": true, "capPerAdmission": 1000}`: a copay paid in addition to coinsurance. |
 | `sepDeductible` | `{"amount": 500, "key": "hospital"}`: a separate deductible pool shared by all terms with the same key. |
 
+## Family deductibles and out-of-pocket maximums (`familyLimits`)
+
+For Self Plus One and Self and Family, the engine assumes each deductible and out-of-pocket maximum is **embedded**: no one person pays more than the plan's Self Only amount (methodology §3.2). When a brochure says otherwise, add an object to `familyLimits` in the same file:
+
+```json
+{
+  "planId": "B6::hdhp",
+  "network": "both",
+  "limit": "deductible",
+  "mode": "aggregate",
+  "citation": { "document": "2027 CareFirst BlueChoice brochure (RI 73-718)", "page": "27", "url": "https://www.opm.gov/.../73-718.pdf" },
+  "reviewed": "2026-12-03",
+  "reviewer": "Your name",
+  "note": "\"There is no individual deductible with family coverage.\""
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `network` | `in`, `out` or `both` |
+| `limit` | `deductible`, `oopMax` or `rxOopMax` |
+| `mode` | `aggregate` (only the family amount; one person may pay all of it) or `embedded` |
+| `perPerson` | Optional, with `embedded` only: the brochure's per-person amount, when it differs from the workbook's Self Only amount |
+
+Typical aggregate wording: "There is no individual deductible with family coverage", "The family deductible can be satisfied by one or more family members" (with no per-person amount), or "The full Self Plus One or Self and Family deductible must be satisfied". Wording such as "$350 per person ($700 per Self Plus One or Self and Family enrollment)" or "Once an individual meets the Self Only deductible…" is embedded and needs no entry.
+
 ## Check it
 
 ```bash
