@@ -51,8 +51,9 @@ The build:
 
 1. Reads the four workbooks in `Data/` (located by the filename patterns in `pipeline/config/2027.json`).
 2. Validates joins and counts, repairs county FIPS codes, splits ZIP lists, and parses benefit text.
-3. Writes `generated/fehb-2027.json`, `reports/data-validation-report.json` and `reports/parser-exceptions.csv`.
-4. Refuses to bundle if validation fails. Otherwise it inlines the data, JavaScript and CSS into `dist/fehb-2027-cost-comparator.html` with a hash-based Content Security Policy that blocks all network access.
+3. Applies reviewed corrections from `pipeline/overrides/<year>.json`. Each correction cites a page of the plan's brochure; see [`docs/overrides.md`](docs/overrides.md).
+4. Writes `generated/fehb-2027.json`, `reports/data-validation-report.json`, `reports/parser-exceptions.csv` (terms still needing review) and `reports/overrides-applied.csv`.
+5. Refuses to bundle if validation fails, including when a correction no longer matches the workbook text. Otherwise it inlines the data, JavaScript and CSS into `dist/fehb-2027-cost-comparator.html` with a hash-based Content Security Policy that blocks all network access.
 
 ### Test it
 
@@ -81,12 +82,14 @@ Every run uploads `reports/parser-exceptions.csv` and the validation report as a
 1. Put the new workbooks in `Data/`.
 2. Copy `pipeline/config/2027.json` to `<year>.json` and update the filename patterns and expected counts.
 3. Run `python3 build.py --year <year>`. Then review `reports/data-validation-report.json` and `reports/parser-exceptions.csv`, and update the golden tests.
+4. Start a new `pipeline/overrides/<year>.json`. Corrections don't carry over between years, because brochures change.
 
 ## Project layout
 
 ```
 Data/                 source workbooks (OPM public-use files)
 pipeline/             Python: workbook reader, validation, benefit parser, per-year config
+pipeline/overrides/   reviewed, cited corrections to individual benefit terms
 src/                  engine.js (pure calculations), assumptions.js, app.js (UI), template.html, styles.css
 generated/            normalized data JSON (build output, committed)
 reports/              validation report and parser exceptions (build output, committed)
@@ -94,7 +97,7 @@ dist/                 the standalone HTML application (build output, committed)
 tests/                parser, engine, golden and browser smoke tests
 scripts/ci-check.sh   rebuild + up-to-date check + all tests (used by CI)
 .github/workflows/    GitHub Actions CI
-docs/                 calculation methodology
+docs/                 calculation methodology, how to write overrides
 designdoc.md          design document
 designdoc-review.md   design review that informed v1.1
 ```

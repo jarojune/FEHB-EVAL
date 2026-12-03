@@ -10,12 +10,12 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const ENGINE_VERSION = "1.0.0";
+  const ENGINE_VERSION = "1.1.0";
 
   // Must match TERM_DEFAULTS in pipeline/build_data.py.
   const TERM_DEFAULTS = {
-    amount: null, rate: null, perDay: false, capPerAdmission: null, deductible: "unspecified",
-    balanceBilling: false, confidence: "high", notes: [], details: "",
+    amount: null, rate: null, perDay: false, capPerAdmission: null, minPerUnit: null, maxPerUnit: null,
+    deductible: "unspecified", balanceBilling: false, confidence: "high", notes: [], details: "", override: null,
   };
 
   // Facility/professional split of a service's allowed charge. Must match SERVICE_COLUMNS in build_data.py.
@@ -167,6 +167,7 @@
       const line = {
         service: key, label, component: compKey, units, allowedPerUnit: round2(chargePerUnit), raw: t ? t.raw : "",
         details: t ? t.details : "", towardDeductible: 0, memberCost: 0, basis: "", notes: [], status: "ok",
+        override: t ? t.override : null,
       };
       if (!t || t.type === "unresolved" || t.type === "not_applicable") {
         line.status = "unresolved";
@@ -211,7 +212,12 @@
             // If the deductible consumed part of the charge, the copay applies to the remaining charge.
             cost = dedPart + (rest > 0 ? Math.min(copay, rest) : 0);
           } else if (t.type === "coinsurance") {
-            cost = dedPart + t.rate * rest;
+            // Coinsurance can have a per-fill or per-visit floor and ceiling, e.g. "40% or $75, whichever is
+            // greater" or "30% ($160 maximum)". The floor never exceeds the remaining charge.
+            let coins = t.rate * rest;
+            if (t.minPerUnit !== null) coins = Math.min(rest, Math.max(coins, t.minPerUnit));
+            if (t.maxPerUnit !== null) coins = Math.min(coins, t.maxPerUnit);
+            cost = dedPart + coins;
           }
         }
         const capped = applyOop(cost, isRx);

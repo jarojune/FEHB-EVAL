@@ -460,6 +460,14 @@
   }
 
   // ------------------------------------------------------------------ breakdown / detail
+  // Marks a benefit term that was corrected by manual review against the plan brochure.
+  function overrideBadge(o) {
+    if (!o) return null;
+    return h("span", { class: "sub override" },
+      h("span", { class: "tag good", title: o.note }, "Corrected from brochure"), " " + o.citation,
+      o.url ? [" · ", h("a", { href: o.url, rel: "noopener noreferrer", target: "_blank" }, "open brochure")] : null);
+  }
+
   function breakdownTable(r) {
     const res = r.result;
     const t = h("table", { class: "breakdown" },
@@ -471,7 +479,7 @@
     for (const l of res.lines) {
       tb.append(h("tr", { class: l.status !== "ok" ? "line-" + l.status : null },
         h("th", { scope: "row" }, l.label, l.component && !["visit", "test", "scan", "item"].includes(l.component) ? h("span", { class: "sub" }, l.component) : null),
-        h("td", null, l.raw || "—", l.details ? h("span", { class: "sub" }, l.details) : null,
+        h("td", null, l.raw || "—", l.details ? h("span", { class: "sub" }, l.details) : null, overrideBadge(l.override),
           l.basis && l.basis !== "source" ? h("span", { class: "sub assume" }, l.basis) : null,
           ...l.notes.map((n) => h("span", { class: "sub note" }, n))),
         h("td", { class: "num" }, String(l.units)),
@@ -516,7 +524,7 @@
     const tb = h("tbody");
     const cell = (ref) => {
       const t = E.term(DATA, ref);
-      return t ? h("td", null, t.raw || "—", t.details ? h("span", { class: "sub" }, t.details) : null) : h("td", null, "—");
+      return t ? h("td", null, t.raw || "—", t.details ? h("span", { class: "sub" }, t.details) : null, overrideBadge(t.override)) : h("td", null, "—");
     };
     for (const s of A.SERVICES) {
       const ci = p.benefits.in.services[s.key] || {}, co = p.benefits.out.services[s.key] || {};

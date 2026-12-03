@@ -24,6 +24,9 @@ from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from benefit_parser import clean, parse_money_field, parse_rx_tier, parse_term, rx_categories  # noqa: E402
+import overrides as ovr  # noqa: E402
+
+OVERRIDES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "overrides")
 
 try:
     import openpyxl
@@ -32,7 +35,7 @@ except ImportError:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCHEMA_VERSION = "1.0.0"
-METHODOLOGY_VERSION = "1.1.0"
+METHODOLOGY_VERSION = "1.2.0"
 
 ENROLLMENT_TYPES = ["Self", "Self Plus One", "Self & Family"]
 FREQUENCY_PERIODS = {"Biweekly": 26, "Every Four weeks": 13, "Semi-Monthly": 24, "Monthly": 12}
@@ -111,6 +114,7 @@ class Report:
         self.warnings: list[str] = []
         self.counts: dict = {}
         self.exceptions: list[dict] = []
+        self.overrides: list[dict] = []
 
     def error(self, msg):
         self.errors.append(msg)
@@ -332,6 +336,28 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
     # ---- benefits ----------------------------------------------------------------
     exception_rows = report.exceptions
     tier_labels = Counter()
+    ovr_entries, ovr_errors = ovr.load(OVERRIDES_DIR, year)
+    for e in ovr_errors:
+        report.error(e)
+    ovr_index = ovr.index(ovr_entries) if not ovr_errors else {}
+    ovr_used = set()
+
+    def corrected(pid, side, field, term):
+        """Apply a reviewed override to a term, if there is one."""
+        o = ovr_index.get((pid, side, field))
+        if o is None:
+            return term
+        ovr_used.add((pid, side, field))
+        errs: list[str] = []
+        out = ovr.apply(term, o, errs)
+        for e in errs:
+            report.error(e)
+        if not errs:
+            report.overrides.append({"planId": pid, "network": side, "field": field, "raw": term["raw"],
+                                     "details": term.get("details", ""), "citation": out["override"]["citation"],
+                                     "reviewed": o["reviewed"], "reviewer": o.get("reviewer", ""), "note": o["note"]})
+        return out
+
     for r in benefits:
         pid = plan_id(r["Plan Code"], r["Plan Option Name"])
         p = plans.get(pid)
@@ -394,7 +420,7 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
         # Services
         for skey, comps in SERVICE_COLUMNS.items():
             for ckey, col, _share in comps:
-                term = parse_term(r.get(col), r.get(col + " Additional Details"))
+                term = corrected(pid, side, col, parse_term(r.get(col), r.get(col + " Additional Details")))
                 b["services"].setdefault(skey, {})[ckey] = term
                 if term["confidence"] in ("low", "unresolved"):
                     exception_rows.append({"planId": pid, "network": side, "field": col, "raw": term["raw"],
@@ -408,6 +434,8 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
         cats, unmapped = rx_categories(tiers)
         for lbl in unmapped:
             report.error(f"{pid} ({side}): drug tier label '{lbl}' has no category mapping")
+        for cat, entry in cats.items():
+            entry["term"] = corrected(pid, side, f"Rx {cat}", entry["term"])
         b["rx"] = cats
         b["rxTiers"] = [t["raw"] if t else "" for t in tiers]
         b["mailOrder"] = clean(r.get("Mail Order Pharmacy"))
@@ -429,6 +457,9 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
                 b["info"][col] = [v, ""]
 
     report.counts["rxTierLabels"] = dict(tier_labels)
+    for key in set(ovr_index) - ovr_used:
+        report.error(f"Override for {key[0]} {key[1]} '{key[2]}' matches no benefit term (check the plan ID and field name)")
+    report.counts["overridesApplied"] = len(report.overrides)
     for p in plans.values():
         bb = p.get("benefits", {})
         if "in" not in bb or "out" not in bb:
@@ -550,8 +581,9 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
     return finish(report, reports_dir, data, year, out_dir)
 
 
-TERM_DEFAULTS = {"amount": None, "rate": None, "perDay": False, "capPerAdmission": None, "deductible": "unspecified",
-                 "balanceBilling": False, "confidence": "high", "notes": [], "details": ""}
+TERM_DEFAULTS = {"amount": None, "rate": None, "perDay": False, "capPerAdmission": None, "minPerUnit": None,
+                 "maxPerUnit": None, "deductible": "unspecified", "balanceBilling": False, "confidence": "high",
+                 "notes": [], "details": "", "override": None}
 
 
 def compact(o, table: list, index: dict):
@@ -605,6 +637,7 @@ def finish(report: Report, reports_dir: str, data, year, out_dir=None) -> int:
         "warnings": report.warnings,
         "parserExceptionCount": len(report.exceptions),
         "parserExceptionsByConfidence": dict(Counter(e["confidence"] for e in report.exceptions)),
+        "overridesApplied": len(report.overrides),
     }
     with open(os.path.join(reports_dir, "data-validation-report.json"), "w") as f:
         json.dump(rep, f, indent=2)
@@ -613,6 +646,11 @@ def finish(report: Report, reports_dir: str, data, year, out_dir=None) -> int:
         w.writeheader()
         for e in report.exceptions:
             w.writerow(e)
+    with open(os.path.join(reports_dir, "overrides-applied.csv"), "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["planId", "network", "field", "raw", "details", "citation", "reviewed", "reviewer", "note"])
+        w.writeheader()
+        for e in report.overrides:
+            w.writerow(e)
     if data is not None and out_dir:
         os.makedirs(out_dir, exist_ok=True)
         with open(os.path.join(out_dir, f"fehb-{year}.json"), "w") as f:
@@ -620,7 +658,7 @@ def finish(report: Report, reports_dir: str, data, year, out_dir=None) -> int:
             plans = compact(data["plans"], table, {})
             json.dump({**data, "terms": table, "plans": plans}, f, separators=(",", ":"), ensure_ascii=False)
     print(f"Validation: {rep['status']}  errors={len(report.errors)}  warnings={len(report.warnings)}  "
-          f"parser exceptions={len(report.exceptions)}")
+          f"parser exceptions={len(report.exceptions)}  overrides applied={len(report.overrides)}")
     for e in report.errors[:20]:
         print("  ERROR:", e)
     return 0 if not report.errors else 1

@@ -214,3 +214,33 @@ test("assumptions: every default has a basis, and cited values reproduce from th
   for (const [k, idx] of Object.entries(A.PRICE_INDEXES)) assert.ok(idx.values[idx.baseYear], k + " price index needs the base year");
   for (const r of A.RX) if (r.basis.kind === "cited") assert.equal(r.basis.index, "drugs", "rx " + r.key + ": drugs use the drug price index");
 });
+
+// ---------------------------------------------------------------- per-unit coinsurance floor and ceiling; overrides
+test("coinsurance per-unit minimum and maximum", () => {
+  const plan = DATA.plans.find((p) => p.id === "44::high");
+  const rxOnly = (cat, fills, cost) => {
+    const inp = Object.assign({ enrollmentType: "Self", rateCategory: "NP Active", frequency: "Biweekly" }, A.defaultAssumptions());
+    inp.use = {}; inp.rx = { [cat]: fills }; inp.rxCost = Object.assign({}, inp.rxCost, { [cat]: cost });
+    return inp;
+  };
+  // SAMBA High specialty (override): 30%, $160 maximum per fill, no deductible.
+  let r = E.estimate(DATA, plan, rxOnly("specialty", 2, 6258), CATALOG);
+  assert.equal(r.rx, 320);
+  assert.equal(r.unresolved.length, 0);
+  r = E.estimate(DATA, plan, rxOnly("specialty", 1, 400), CATALOG);
+  assert.equal(r.rx, 120); // 30% of $400 is under the cap
+  // Compass Rose High non-preferred (override): 40% or $75, whichever is greater, never above the charge.
+  const cr = DATA.plans.find((p) => p.id === "42::highoption");
+  assert.equal(E.estimate(DATA, cr, rxOnly("nonPreferred", 1, 100), CATALOG).rx, 75);
+  assert.equal(E.estimate(DATA, cr, rxOnly("nonPreferred", 1, 50), CATALOG).rx, 50);
+  assert.equal(E.estimate(DATA, cr, rxOnly("nonPreferred", 1, 1000), CATALOG).rx, 400);
+});
+
+test("overridden terms carry their citation", () => {
+  const plan = DATA.plans.find((p) => p.id === "44::standard");
+  const t = E.term(DATA, plan.benefits.in.rx.specialty.term);
+  assert.equal(t.type, "coinsurance");
+  assert.equal(t.maxPerUnit, 240);
+  assert.match(t.override.citation, /RI 71-015.*page 82/);
+  assert.match(t.notes[0], /^Corrected by manual review/);
+});

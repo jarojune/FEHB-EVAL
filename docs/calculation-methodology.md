@@ -1,6 +1,6 @@
 # Calculation Methodology
 
-**Methodology version:** 1.1.0 · **Engine:** `src/engine.js` 1.0.0 · **Assumptions:** `src/assumptions.js` 2027.2
+**Methodology version:** 1.2.0 · **Engine:** `src/engine.js` 1.1.0 · **Assumptions:** `src/assumptions.js` 2027.2
 
 This document states exactly how the comparator turns source data and user inputs into numbers. Section numbers in brackets refer to `designdoc.md`.
 
@@ -29,7 +29,7 @@ Services are processed in a fixed order (preventive, primary care, specialist, u
 | Benefit type | Member cost per unit |
 |---|---|
 | Copay | deductible portion + min(copay, remaining charge). Per-day copays multiply by days per stay, capped at the stated per-admission maximum. |
-| Coinsurance | deductible portion + rate × remaining charge |
+| Coinsurance | deductible portion + rate × remaining charge, raised to any per-unit minimum (but never above the remaining charge) and lowered to any per-unit maximum. Minimums and maximums, such as "40% or $75, whichever is greater" or "30% ($160 maximum)", come only from reviewed overrides (§7.1). |
 | Member pays nothing | $0 |
 | Member pays all charges | full allowed charge; treated as not covered and **not** counted toward the OOP maximum |
 | Not applicable / unresolved | not calculated; listed as unresolved; plan grouped "Insufficient data" |
@@ -74,6 +74,17 @@ The enrollment-type in-network OOP maximum caps covered spending. The prescripti
 | Higher confidence | no unresolved or low-confidence items |
 | Relies on assumptions | any low-confidence benefit term, inferred Rx OOP relationship, or flagged account contribution |
 | Insufficient data to rank | any unresolved item used by the scenario |
+
+### 7.1 Reviewed corrections (overrides)
+
+Some workbook entries are wrong or incomplete compared with the plan brochure. For example, a plan may list its specialty drug tier as "Not applicable" while its brochure gives a specialty cost share. Such terms are corrected in `pipeline/overrides/<year>.json`, one entry per term. Each entry gives:
+
+- the source text it was written against;
+- the corrected term;
+- the brochure and page that support it;
+- the review date and a note.
+
+The build applies a correction only if the workbook text still matches exactly; otherwise the build fails, so a stale correction is never used. A corrected term counts as high confidence. In the detail view it is labeled "Corrected from brochure", with its citation. `reports/overrides-applied.csv` lists every correction applied. How to write one is in `docs/overrides.md`.
 
 ## 8. Default assumptions
 
@@ -162,4 +173,4 @@ Each line is rounded to cents; totals are rounded to cents; the results table di
 
 ## 10. Known simplifications
 
-Household (not per-person) deductible and OOP; visit and day limits not enforced; copay-then-coinsurance terms model only the copay; separate facility deductibles not modeled; "first N visits free" not modeled; claim order fixed; ER visits assumed not to lead to admission.
+Household (not per-person) deductible and OOP; visit and day limits not enforced; copay-then-coinsurance terms model only the copay; separate facility deductibles not modeled; "first N visits free" not modeled; lower cost sharing for children not modeled (the adult amount is used); where a cost share depends on whether a primary care provider or a specialist provides the service, the workbook's value is used; claim order fixed; ER visits assumed not to lead to admission.

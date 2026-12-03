@@ -1,0 +1,256 @@
+{
+  "planYear": 2027,
+  "about": "Reviewed corrections to benefit terms parsed from the OPM workbooks. See docs/overrides.md. Each entry's expect block must match the workbook text exactly; the build fails if it does not.",
+  "overrides": [
+    {
+      "planId": "44::high",
+      "network": "in",
+      "field": "Rx specialty",
+      "expect": {
+        "raw": "Preferred Specialty Tier - Not applicable",
+        "details": ""
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.3,
+        "maxPerUnit": 160,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 SAMBA Health Benefit Plan brochure (RI 71-015)",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-015.pdf",
+        "page": "82"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted); page numbers confirmed by maintainer",
+      "note": "The workbook lists no specialty tier. The brochure gives specialty drugs from Accredo at 30% of the Plan allowance, $160 maximum per 30-day fill (generic or preferred specialty). The calendar year deductible does not apply to retail or mail-order prescriptions (page 74)."
+    },
+    {
+      "planId": "44::high",
+      "network": "in",
+      "field": "Rx preferredBrand",
+      "expect": {
+        "raw": "Preferred Brand - 30% Coinsurance",
+        "details": ""
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.3,
+        "maxPerUnit": 100,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 SAMBA Health Benefit Plan brochure (RI 71-015)",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-015.pdf",
+        "page": "81"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted); page numbers confirmed by maintainer",
+      "note": "Retail preferred brand is 30% of the Plan allowance with a $100 maximum per prescription; the workbook omits the maximum. The calendar year deductible does not apply to retail or mail-order prescriptions (page 74)."
+    },
+    {
+      "planId": "44::high",
+      "network": "in",
+      "field": "Rx nonPreferred",
+      "expect": {
+        "raw": "Non-Preferred Brand - 45% Coinsurance",
+        "details": ""
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.45,
+        "maxPerUnit": 300,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 SAMBA Health Benefit Plan brochure (RI 71-015)",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-015.pdf",
+        "page": "81"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted); page numbers confirmed by maintainer",
+      "note": "Retail non-preferred brand is 45% of the Plan allowance with a $300 maximum per prescription; the workbook omits the maximum. The calendar year deductible does not apply to retail or mail-order prescriptions (page 74)."
+    },
+    {
+      "planId": "44::standard",
+      "network": "in",
+      "field": "Rx specialty",
+      "expect": {
+        "raw": "Preferred Specialty Tier - Not applicable",
+        "details": ""
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.35,
+        "maxPerUnit": 240,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 SAMBA Health Benefit Plan brochure (RI 71-015)",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-015.pdf",
+        "page": "82"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted); page numbers confirmed by maintainer",
+      "note": "The workbook lists no specialty tier. The brochure gives specialty drugs from Accredo at 35% of the Plan allowance, $240 maximum per 30-day fill (generic or preferred specialty). The calendar year deductible does not apply to retail or mail-order prescriptions (page 74)."
+    },
+    {
+      "planId": "44::standard",
+      "network": "in",
+      "field": "Rx preferredBrand",
+      "expect": {
+        "raw": "Preferred Brand - 35% Coinsurance",
+        "details": ""
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.35,
+        "maxPerUnit": 150,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 SAMBA Health Benefit Plan brochure (RI 71-015)",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-015.pdf",
+        "page": "81"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted); page numbers confirmed by maintainer",
+      "note": "Retail preferred brand is 35% of the Plan allowance with a $150 maximum per prescription; the workbook omits the maximum. The calendar year deductible does not apply to retail or mail-order prescriptions (page 74)."
+    },
+    {
+      "planId": "44::standard",
+      "network": "in",
+      "field": "Rx nonPreferred",
+      "expect": {
+        "raw": "Non-Preferred Brand - 50% Coinsurance",
+        "details": ""
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.5,
+        "maxPerUnit": 300,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 SAMBA Health Benefit Plan brochure (RI 71-015)",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-015.pdf",
+        "page": "81"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted); page numbers confirmed by maintainer",
+      "note": "Retail non-preferred brand is 50% of the Plan allowance with a $300 maximum per prescription; the workbook omits the maximum. The calendar year deductible does not apply to retail or mail-order prescriptions (page 74)."
+    },
+    {
+      "planId": "42::highoption",
+      "network": "in",
+      "field": "Rx specialty",
+      "expect": {
+        "raw": "Preferred Specialty Tier - Not applicable",
+        "details": ""
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.25,
+        "maxPerUnit": 300,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Compass Rose Health Plan brochure (RI 71-028)",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-028.pdf",
+        "page": "93"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted); page numbers confirmed by maintainer",
+      "note": "The workbook lists no specialty tier. The brochure gives Tier 5 (specialty preferred brand) at 25% of the Plan cost, $300 maximum per 30-day supply. Tier 4 specialty generics are 10% ($100 maximum); Tier 6 is 35% ($600 maximum). The deductible does not apply to prescription drug benefits (page 90)."
+    },
+    {
+      "planId": "42::highoption",
+      "network": "in",
+      "field": "Rx nonPreferred",
+      "expect": {
+        "raw": "Non-Preferred Brand - 40% Coinsurance",
+        "details": ""
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.4,
+        "minPerUnit": 75,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Compass Rose Health Plan brochure (RI 71-028)",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-028.pdf",
+        "page": "90"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted); page numbers confirmed by maintainer",
+      "note": "Retail Tier 3 is 40% of the Plan cost or $75, whichever is greater; the workbook omits the $75 minimum. The deductible does not apply to prescription drug benefits (page 90)."
+    },
+    {
+      "planId": "42::standardoption",
+      "network": "in",
+      "field": "Rx specialty",
+      "expect": {
+        "raw": "Preferred Specialty Tier - Not applicable",
+        "details": ""
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.5,
+        "maxPerUnit": 1500,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Compass Rose Health Plan brochure (RI 71-028)",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-028.pdf",
+        "page": "93"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted); page numbers confirmed by maintainer",
+      "note": "The workbook lists no specialty tier. The brochure gives Tier 5 (specialty preferred brand) at 50% of the Plan cost, $1,500 maximum per 30-day supply. Tier 4 specialty generics are 50% ($500 maximum); Tier 6 is not covered. The deductible does not apply to prescription drug benefits (page 90)."
+    },
+    {
+      "planId": "42::standardoption",
+      "network": "in",
+      "field": "Rx preferredBrand",
+      "expect": {
+        "raw": "Preferred Brand - 40% Coinsurance",
+        "details": ""
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.4,
+        "maxPerUnit": 400,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Compass Rose Health Plan brochure (RI 71-028)",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-028.pdf",
+        "page": "90"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted); page numbers confirmed by maintainer",
+      "note": "Retail Tier 2 is 40% of the Plan cost up to a $400 maximum; the workbook omits the maximum. The deductible does not apply to prescription drug benefits (page 90)."
+    },
+    {
+      "planId": "42::standardoption",
+      "network": "in",
+      "field": "Rx nonPreferred",
+      "expect": {
+        "raw": "Non-Preferred Brand - 100% Coinsurance",
+        "details": ""
+      },
+      "term": {
+        "type": "all"
+      },
+      "citation": {
+        "document": "2027 Compass Rose Health Plan brochure (RI 71-028)",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-028.pdf",
+        "page": "90"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted); page numbers confirmed by maintainer",
+      "note": "Tier 3 non-preferred brand drugs: \"You pay 100% of all charges.\" Treated as not covered, so the cost does not count toward the out-of-pocket maximum."
+    }
+  ]
+}
