@@ -94,6 +94,19 @@ test("separate Rx OOP maximum is tracked separately", () => {
   assert.equal(r.worstCase, 2600 + 1600);
 });
 
+test("a drug category supplied by a correction has no tier number and a shared Rx deductible", () => {
+  const sd = { amount: 1000, key: "rx" };
+  const { data, plan } = fixture({ rx: {
+    generic: { tier: 1, label: "Preferred Generic", term: copay(10, { deductible: "waived", sepDeductible: sd }) },
+    specialty: { tier: null, label: "Not listed in workbook", term: coins(0.45, { raw: "", deductible: "waived", sepDeductible: sd }) },
+  } });
+  const r = E.estimate(data, plan, inputs({}, { generic: 10, specialty: 1 }), CATALOG);
+  const spec = r.lines.find((l) => l.service === "specialty");
+  assert.equal(spec.component, "Not listed in workbook");
+  // Generic fills (10 x $20) go toward the $1,000 Rx deductible first; specialty pays the other $800, then 45%.
+  assert.equal(r.rx, 200 + 800 + 0.45 * 4200);
+});
+
 test("no OOP maximum means worst case is not bounded", () => {
   const { data, plan } = fixture({ oop: null });
   assert.equal(E.estimate(data, plan, inputs({}), CATALOG).worstCase, null);

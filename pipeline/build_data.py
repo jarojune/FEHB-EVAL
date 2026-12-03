@@ -108,6 +108,7 @@ INFO_NO_DETAILS = [
     "Chronic Disease Management: Asthma",
 ]
 
+RX_CATEGORIES = ("preventive", "generic", "preferredBrand", "nonPreferred", "specialty")
 RX_OOP_COMBINED = re.compile(r"combined|included in|total sum|count toward|not a separate|only combined", re.I)
 
 
@@ -478,6 +479,11 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
         cats, unmapped = rx_categories(tiers)
         for lbl in unmapped:
             report.error(f"{pid} ({side}): drug tier label '{lbl}' has no category mapping")
+        # A reviewed override can supply a drug category the workbook lists no tier for; its
+        # expected source text is then empty.
+        for cat in RX_CATEGORIES:
+            if cat not in cats and (pid, side, f"Rx {cat}", None) in ovr_index:
+                cats[cat] = {"tier": None, "label": "Not listed in workbook", "term": parse_term("")}
         for cat, entry in cats.items():
             entry["term"] = corrected(pid, side, f"Rx {cat}", entry["term"])
         b["rx"] = cats

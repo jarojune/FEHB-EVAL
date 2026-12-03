@@ -10,7 +10,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const ENGINE_VERSION = "1.4.0";
+  const ENGINE_VERSION = "1.4.1";
 
   // Must match TERM_DEFAULTS in pipeline/build_data.py.
   const TERM_DEFAULTS = {
@@ -378,7 +378,7 @@
       if (!fills.some((n) => n > 0)) continue;
       const entry = b.rx[r.key];
       const t = entry ? term(data, entry.term) : null;
-      process(r.key, r.label, entry ? "Tier " + entry.tier + " " + entry.label : "", t, fills, (inputs.rxCost[r.key] || 0) * factor, 1, true);
+      process(r.key, r.label, entry ? (entry.tier == null ? entry.label : "Tier " + entry.tier + " " + entry.label) : "", t, fills, (inputs.rxCost[r.key] || 0) * factor, 1, true);
     }
 
     if (visitRulesApplied && people > 1 && !persons) {

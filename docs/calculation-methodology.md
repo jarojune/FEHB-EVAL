@@ -1,6 +1,6 @@
 # Calculation Methodology
 
-**Methodology version:** 1.6.0 · **Engine:** `src/engine.js` 1.4.0 · **Assumptions:** `src/assumptions.js` 2027.3
+**Methodology version:** 1.6.0 · **Engine:** `src/engine.js` 1.4.1 · **Assumptions:** `src/assumptions.js` 2027.3
 
 This document states exactly how the comparator turns source data and user inputs into numbers. Section numbers in brackets refer to `designdoc.md`.
 
@@ -114,7 +114,7 @@ FEP Standard Option, FEP Blue Focus and Baylor Scott & White (Standard and Basic
 | Relies on assumptions | any low-confidence benefit term, inferred Rx OOP relationship, or flagged account contribution |
 | Insufficient data to rank | any unresolved item used by the scenario |
 
-An unresolved item's cost is left out of the total, so the total of an "Insufficient data" plan is a floor, not an estimate. These plans are not ranked: ranks and rank ranges count only the other plans. The results list them after the ranked plans whenever it is sorted by a cost column, shows their total as "$X+" with "Not ranked", marks the plan name, and puts a warning above the table naming the services with no usable benefit. In 2027 this happens mainly when the scenario includes specialty drugs, which 11 plan options list as "Not applicable".
+An unresolved item's cost is left out of the total, so the total of an "Insufficient data" plan is a floor, not an estimate. These plans are not ranked: ranks and rank ranges count only the other plans. The results list them after the ranked plans whenever it is sorted by a cost column, shows their total as "$X+" with "Not ranked", marks the plan name, and puts a warning above the table naming the services with no usable benefit. For 2027, every plan option has a reviewed cost for each in-network service and drug category, so this happens only if the source data changes.
 
 ### 7.1 Reviewed corrections (overrides)
 
@@ -128,6 +128,13 @@ Some workbook entries are wrong or incomplete compared with the plan brochure. F
 The same file corrects deductibles, out-of-pocket maximums and account amounts that the workbook gives wrongly (`amounts`). For 2027, Medical Mutual of Ohio Basic's Self Only out-of-pocket maximum is $6,500 (brochure RI 73-017, page 23); the workbook lists $6,000, the Standard Option's amount. The corrected amount is also the per-person limit for its Self Plus One and Self and Family enrollments (§3.2).
 
 When a brochure's rule can't be expressed exactly, the correction uses the nearest form the engine supports and its note says how. For example, SAMBA charges a $250 copay per confinement, nothing for room and board and 15% (High) or 20% (Standard) of other hospital charges, and splits a flat-rate bill 30% room and board, 70% other. The correction is the $250 copay plus 10.5% or 14% of the rest of the charge.
+
+Drug corrections follow these rules:
+
+- When the workbook lists no tier for a drug category, a correction can supply one; its expected source text is then empty. In 2027, 11 plan options had no usable specialty tier and 3 had no non-preferred tier.
+- The specialty category is a preferred specialty drug. When a brochure charges specialty drugs the tier's own cost share, the correction uses the preferred brand-name tier and its note lists the others (UnitedHealthcare and M.D. IPA: $150 of $25, $150, $350 or $500; Health Plan of Nevada: $35).
+- A closed formulary covers no drug that is off the formulary unless a medical exception is approved, so a non-preferred fill costs its full price, which does not count toward the out-of-pocket maximum (Aetna Saver and Aetna Advantage).
+- A separate prescription deductible is modeled at its Self Only amount for every enrollment type (Aetna Advantage, $1,000).
 
 Childbirth (§8.2) is one unit covering prenatal care through delivery: the facility share is the hospital stay and the professional share is prenatal care plus the delivery. Maternity corrections follow these rules:
 
