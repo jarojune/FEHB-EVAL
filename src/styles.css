@@ -88,6 +88,11 @@ td.num, th.num { text-align: right; white-space: nowrap; }
 .use th .svc { font-weight: 600; }
 .use th .help { display: block; font-size: .8rem; color: var(--muted); font-weight: normal; }
 .unit { color: var(--muted); }
+.use th .basis { display: block; font-size: .76rem; color: var(--muted); font-weight: normal; font-style: italic; margin-top: 2px; max-width: 60ch; }
+.use th .basis.author { color: var(--warn-text); }
+details.sources summary { cursor: pointer; font-weight: 600; }
+details.sources ul { margin: 6px 0 0; padding-left: 20px; }
+details.sources li { margin-bottom: 4px; overflow-wrap: anywhere; }
 .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .tag { font-size: .72rem; border: 1px solid var(--border); border-radius: 10px; padding: 0 6px; font-weight: normal; }
 .tag.warn { background: var(--warn-bg); color: var(--warn-text); border-color: transparent; }
@@ -116,6 +121,7 @@ footer.site { color: var(--muted); font-size: .85rem; padding-bottom: 32px; }
 }
 @media print {
   body { background: #fff; color: #000; }
+  .use th .basis { font-size: .7rem; }
   .skip, .no-print, .btn-row, .toolbar, input[type="checkbox"], #detail { display: none !important; }
   section.step, section.notice { border: 0; padding: 0; }
   .table-scroll, .results-scroll { overflow: visible; max-height: none; border: 0; }

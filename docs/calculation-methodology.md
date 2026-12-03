@@ -1,6 +1,6 @@
 # Calculation Methodology
 
-**Methodology version:** 1.0.0 · **Engine:** `src/engine.js` 1.0.0 · **Assumptions:** `src/assumptions.js` 2027.1
+**Methodology version:** 1.1.0 · **Engine:** `src/engine.js` 1.0.0 · **Assumptions:** `src/assumptions.js` 2027.2
 
 This document states exactly how the comparator turns source data and user inputs into numbers. Section numbers in brackets refer to `designdoc.md`.
 
@@ -77,33 +77,84 @@ The enrollment-type in-network OOP maximum caps covered spending. The prescripti
 
 ## 8. Default assumptions
 
-| Service | Unit | Allowed charge | Days |
-|---|---|---:|---:|
-| Preventive care visit | visit | $300 | |
-| Primary care visit | visit | $150 | |
-| Specialist visit | visit | $250 | |
-| Urgent care visit | visit | $200 | |
-| Emergency room visit | visit | $2,500 | |
-| Lab test or X-ray | test | $100 | |
-| CT, MRI or PET scan | scan | $1,200 | |
-| Physical / occupational / speech therapy | visit | $120 | |
-| Chiropractic visit | visit | $75 | |
-| Mental health or substance use visit | visit | $150 | |
-| Mental health or substance use inpatient stay | stay | $15,000 | 7 |
-| Outpatient surgery | surgery | $6,000 | |
-| Hospital admission with surgery | admission | $25,000 | 3 |
-| Childbirth | birth | $15,000 | 2 |
-| Durable medical equipment | item | $500 | |
+Every default is an editable assumption. Each one carries a `basis` in `src/assumptions.js`:
 
-| Drug category | Cost per fill |
-|---|---:|
-| Preventive | $20 |
-| Generic | $15 |
-| Preferred brand | $400 |
-| Non-preferred | $600 |
-| Specialty | $6,000 |
+- **Cited:** a published national average for people with employer coverage, converted to 2025 dollars.
+- **Derived:** set from a cited value, as explained in the table.
+- **Author:** the tool author's estimate, because no usable published average was found.
 
-**Source:** illustrative values chosen by the tool author. They are rough planning figures, not prices from FEHB, OPM or any carrier. Replacing them with a cited third-party table is tracked as a follow-up issue; when that happens, this section and `ASSUMPTIONS_SOURCE` in `src/assumptions.js` must name the source and its date.
+The page shows the basis under each service, and lists the sources below the tables. A test (`tests/engine.test.mjs`, "assumptions: every default has a basis…") fails if any default lacks a basis or if a cited value no longer matches its source figure times the adjustment.
+
+### 8.1 Price adjustment
+
+Medical prices are converted to 2025 dollars with the BLS CPI-U Medical care services index for the U.S. city average (series CUUR0000SAM2). The annual averages, read from FRED and matched against the BLS API for 2024 and 2025, are:
+
+| Year | 2018 | 2021 | 2022 | 2023 | 2025 |
+|---|---:|---:|---:|---:|---:|
+| Index | 517.805 | 573.096 | 597.710 | 595.636 | 632.777 |
+| Factor to 2025 | 1.2220 | | 1.0587 | 1.0624 | 1.0000 |
+
+The factor is the 2025 value divided by the value for the source's data year. For a multi-year source (2021–2023), the divisor is the average of those years (588.814, factor 1.0747). Results are rounded to whole dollars.
+
+Drug costs are converted with the BLS CPI-U Medical care commodities index (series CUUR0000SAM1): 2023 = 404.309, 2024 = 412.836, 2025 = 416.730, so the 2023 factor is 1.0307. This index covers prescription drugs plus over-the-counter drugs and medical supplies. The CPI-U Prescription drugs series (CUUR0000SEMF01) is no longer available on FRED, so this index is the closest substitute.
+
+### 8.2 Medical services
+
+| Service | Unit | Default | Basis | Source figure | Data year |
+|---|---|---:|---|---|---|
+| Preventive care visit | visit | $300 | Author | Usually $0 in-network, so it rarely matters | |
+| Primary care visit | visit | $110 | Cited: KFF 2020 | $89.79, established-patient office visit, level 3 (most common) | 2018 |
+| Specialist visit | visit | $162 | Cited: KFF 2020 | $132.81, office visit level 4 (choosing level 4 is the author's judgment) | 2018 |
+| Urgent care visit | visit | $233 | Cited: HCCI 2026a | $220 | 2022 |
+| Emergency room visit | visit | $2,388 | Cited: HCCI 2026a | $2,256 | 2022 |
+| Lab test or X-ray | test | $100 | Author | Labs cost far less than an X-ray (just under $300 in HCCI 2026b) | |
+| CT, MRI or PET scan | scan | $1,522 | Cited: HCCI 2026b | $1,438 for a CT scan (MRI: $1,959) | 2022 |
+| Physical therapy visit | visit | $156 | Cited: HealthPrices.org | $156, not adjusted because the data year isn't stated | ? |
+| Occupational / speech therapy visit | visit | $156 | Derived | Same as physical therapy | |
+| Chiropractic visit | visit | $75 | Author | | |
+| Mental health or substance use visit | visit | $150 | Author | | |
+| Mental health or substance use inpatient stay | stay | $16,891 | Cited: KFF 2026 | $15,900 mean mental health admission (substance use: $15,500) | 2023 |
+| Outpatient surgery | surgery | $9,281 | Cited: KFF 2020 | $7,595 outpatient meniscus repair, a stand-in for a typical procedure | 2018 |
+| Hospital admission with surgery | admission | $57,857 | Cited: KFF 2020 | $47,345 average surgical admission, professional services included | 2018 |
+| Childbirth (prenatal care through delivery) | birth | $21,940 | Cited: KFF 2025 | $20,416 for pregnancy, childbirth and postpartum care, newborn excluded | 2021–2023 |
+| Durable medical equipment | item | $500 | Author | | |
+
+These are means, which large claims pull up, so a typical single claim often costs less. Prices also vary widely by area. For example, KFF found knee or hip replacement averaged $25,044 in the Baltimore area and $56,739 in the New York City area.
+
+### 8.3 Days per stay and component splits
+
+| Service | Days | Basis |
+|---|---:|---|
+| Mental health or substance use inpatient stay | 6 | Cited: KFF 2026, median length of stay |
+| Hospital admission with surgery | 3 | Author |
+| Childbirth | 2 | Author: a typical uncomplicated vaginal delivery |
+
+The facility/professional splits stay as the author's estimates: outpatient surgery 70/30, admission with surgery 80/20, childbirth 60/40. None of the sources breaks its figures down this way. The splits matter only for plans that charge facility and professional services differently. They are defined in `COMPONENT_SHARES` in `src/engine.js` and must match `SERVICE_COLUMNS` in `pipeline/build_data.py`.
+
+### 8.4 Prescription drugs
+
+| Drug category | Cost per 30-day fill | Basis |
+|---|---:|---|
+| Preventive | $29 | Derived: same as a generic fill (most preventive-list drugs are generics) |
+| Generic | $29 | Cited: Maine BOI 2025, $27.92 (2023) × 1.0307 |
+| Preferred brand | $513 | Cited: Maine BOI 2025, $497.24 (2023) × 1.0307 |
+| Non-preferred | $513 | Derived: same as brand. The source doesn't split preferred and non-preferred. |
+| Specialty | $6,258 | Cited: Maine BOI 2025, $6,071.26 (2023) × 1.0307 |
+
+The source reports, for each drug type, the number of 30-day prescriptions and the gross cost, for seven commercial carriers in Maine in plan year 2023. Each default is gross cost divided by prescriptions. Gross cost is used rather than net cost (after manufacturer rebates; the report's headline figures are $27, $327 and $4,431) because pharmacy coinsurance applies to the price before rebates. These figures come from a single state.
+
+### 8.5 Sources
+
+- **KFF 2020:** McDermott, Hudman, Cotliar, Claxton, Cox and Rae, "How costly are common health services in the United States?", Peterson-KFF Health System Tracker, November 4, 2020. IBM MarketScan, large employer plans, 2018. <https://www.healthsystemtracker.org/chart-collection/how-costly-are-common-health-services-in-the-united-states/>. The office-visit figures by level come from the chart's embedded data.
+- **KFF 2026:** "Cost and utilization of inpatient mental health and substance use treatment", Peterson-KFF Health System Tracker, June 29, 2026. Merative MarketScan, adults 18–64 with large employer coverage, 2023. <https://www.healthsystemtracker.org/brief/cost-and-utilization-of-inpatient-mental-health-and-substance-use-treatment/>
+- **KFF 2025:** "Health Costs Associated with Pregnancy, Childbirth, and Postpartum Care", KFF, September 2025. Merative MarketScan, employer plans, 2021–2023. <https://www.kff.org/health-costs/health-costs-associated-with-pregnancy-childbirth-and-postpartum-care/>
+- **HCCI 2026a:** "Urgent care spending increased by 50% over 5 years, driven by higher use", Health Care Cost Institute, January 28, 2026. Employer-sponsored insurance, 2022. <https://healthcostinstitute.org/all-hcci-reports/urgent-care-spending-increased-by-50-over-5-years-driven-by-higher-use/>
+- **HCCI 2026b:** "Most spending on imaging services went to CT scans, x-rays and ultrasounds", Health Care Cost Institute, June 9, 2026. Employer-sponsored insurance, 2022. <https://healthcostinstitute.org/all-hcci-reports/most-spending-on-imaging-services-went-to-ct-scans-x-rays-and-ultrasounds/>
+- **HealthPrices.org:** "Physical Therapy, Exercises", national average for employer-sponsored insurance (range $120–$186). Health Care Cost Institute, site launched October 29, 2024. <https://www.healthprices.org/physical-therapy-exercises/national>
+- **Maine BOI 2025:** "Report on Data Call Related to Prescription Drug Coverage of Generics and Biosimilars", Maine Bureau of Insurance, May 2025. Section III, All Carriers, plan year 2023. <https://lldc.mainelegislature.org/Open/Rpts/hg9397_5_m2m345_2025.pdf>
+- **Price indexes:** U.S. Bureau of Labor Statistics, CPI-U annual averages, via FRED: Medical care services, series CUUR0000SAM2 <https://fred.stlouisfed.org/series/CUUR0000SAM2>; Medical care commodities, series CUUR0000SAM1 <https://fred.stlouisfed.org/series/CUUR0000SAM1>
+
+All figures were checked against the source pages in December 2026. When a default changes, update `src/assumptions.js`, this section, and `ASSUMPTIONS_VERSION`.
 
 ## 9. Rounding
 

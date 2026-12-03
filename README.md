@@ -14,7 +14,7 @@ Open **[`dist/fehb-2027-cost-comparator.html`](dist/fehb-2027-cost-comparator.ht
 
 1. Read the notice and tick the box to accept it.
 2. **Your circumstances:** choose a state and county. If some plans cover only part of your county, a ZIP code field appears. Choose your enrollment type, rate category (default: active non-Postal employee) and how often you're paid.
-3. **Expected healthcare use:** start from *Light*, *Typical* or *Heavy year* and adjust the counts for your household. The dollar amounts are editable assumptions.
+3. **Expected healthcare use:** start from *Light*, *Typical* or *Heavy year* and adjust the counts for your household. The dollar amounts are editable assumptions. The defaults are national averages from KFF, HCCI and the Maine Bureau of Insurance. Each row shows its source, or marks the value as the author's estimate.
 4. **Results:** plans are sorted by net estimate. Each row also shows:
    - **If charges are ±50%:** how much the estimate depends on the assumed prices, and whether the plan's rank changes.
    - **Light year / Heavy year:** the same plan under the preset scenarios.
