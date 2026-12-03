@@ -104,6 +104,7 @@ class PatternTests(unittest.TestCase):
             ("per day, up to $875 maximum", 875.0),
             ("$100 Copay per day per admission to a maximum of $500 per admission", 500.0),
             ("$200 per day copayment up to a maximum of $1000 per admission", 1000.0),
+            ("$250 per day; up to $750 per admission", 750.0),
         ]:
             t = parse_term("$100 Copayment", details)
             self.assertEqual((t["perDay"], t["capPerAdmission"], t["confidence"]), (True, cap, "high"), details)
@@ -175,6 +176,8 @@ class VisitRuleTests(unittest.TestCase):
         self.assertEqual((t["perDay"], t["capPerAdmission"], t["confidence"]), (True, 1000.0, "high"))
         t = parse_term("$175 Copayment", "$175/day copayup to 5 days")
         self.assertEqual((t["perDay"], t["capPerAdmission"]), (True, 875.0))
+        # The day count is enforced by the cap, so no "limits are not enforced" note.
+        self.assertEqual(t["notes"], [])
 
     def test_copay_plus_coinsurance(self):
         t = parse_term("20% Coinsurance", "($200 copay/day up to 5 days)")

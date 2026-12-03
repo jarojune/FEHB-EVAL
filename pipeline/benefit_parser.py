@@ -28,10 +28,10 @@ _RE_DED_APPLIES = re.compile(
     r"calendar year deductible|plus deductible|\(deducti ble applies\)|subject to (?:the )?(?:calendar year )?deductible",
     re.I,
 )
-# "per day, up to $875 maximum", "$350 per day, up $1,050 maximum admission",
+# "per day, up to $875 maximum", "$250 per day; up to $750 per admission", "$350 per day, up $1,050 maximum admission",
 # "$100 copay per day per admission to a maximum of $500 per admission".
 _RE_PER_DAY_CAP = re.compile(
-    r"(?:\$[\d,]+\s*copay(?:ment)?\s*)?per day\b[^$.;]{0,40}?\b(?:up to|up|to)\s+(?:a\s+)?(?:maximum\s+(?:of\s+)?)?" + MONEY
+    r"(?:\$[\d,]+\s*copay(?:ment)?\s*)?per day\b[;,]?[^$.;]{0,40}?\b(?:up to|up|to)\s+(?:a\s+)?(?:maximum\s+(?:of\s+)?)?" + MONEY
     + r"(?:\s*maximum)?(?:\s*(?:per\s+)?(?:admission|admit|stay))?",
     re.I,
 )
@@ -352,6 +352,7 @@ def parse_term(value, details=None) -> dict:
         recognized = True
         residual = residual.replace(m_days.group(0), " ")
         residual = _RE_PER_DAY.sub(" ", residual)
+        low = low.replace(m_days.group(0), " ")  # the day count is enforced by the cap, not a visit limit
     elif m and term["type"] == "copay":
         term["perDay"] = True
         term["capPerAdmission"] = _money(m.group(1))

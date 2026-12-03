@@ -1,6 +1,6 @@
 # Calculation Methodology
 
-**Methodology version:** 1.4.2 · **Engine:** `src/engine.js` 1.3.0 · **Assumptions:** `src/assumptions.js` 2027.2
+**Methodology version:** 1.4.3 · **Engine:** `src/engine.js` 1.3.0 · **Assumptions:** `src/assumptions.js` 2027.2
 
 This document states exactly how the comparator turns source data and user inputs into numbers. Section numbers in brackets refer to `designdoc.md`.
 
@@ -125,6 +125,13 @@ Some workbook entries are wrong or incomplete compared with the plan brochure. F
 The same file corrects deductibles, out-of-pocket maximums and account amounts that the workbook gives wrongly (`amounts`). For 2027, Medical Mutual of Ohio Basic's Self Only out-of-pocket maximum is $6,500 (brochure RI 73-017, page 23); the workbook lists $6,000, the Standard Option's amount. The corrected amount is also the per-person limit for its Self Plus One and Self and Family enrollments (§3.2).
 
 When a brochure's rule can't be expressed exactly, the correction uses the nearest form the engine supports and its note says how. For example, SAMBA charges a $250 copay per confinement, nothing for room and board and 15% (High) or 20% (Standard) of other hospital charges, and splits a flat-rate bill 30% room and board, 70% other. The correction is the $250 copay plus 10.5% or 14% of the rest of the charge.
+
+Childbirth (§8.2) is one unit covering prenatal care through delivery: the facility share is the hospital stay and the professional share is prenatal care plus the delivery. Maternity corrections follow these rules:
+
+- A copay per prenatal visit with a maximum per pregnancy uses the maximum, because a routine pregnancy has more visits than it takes to reach it (Presbyterian High $150, Standard $300).
+- Postpartum visits after the first are not modeled; the note gives their copay.
+- When the maternity benefit sends hospital care to the inpatient hospital benefit (Section 5(c)), the facility share uses that benefit (for example Medical Mutual of Ohio Standard $650 per admission, QualChoice $100 or $200 per day).
+- A waiver that depends on the hospital, such as Blue Cross Basic's "waived at a Blue Distinction Center for Maternity", is not assumed. A waiver that only needs the member to enroll in a free program, such as Triple-S's Maternal Program, is assumed and the note says so.
 
 The build applies a correction only if the workbook text still matches exactly; otherwise the build fails, so a stale correction is never used. A corrected term counts as high confidence. In the detail view it is labeled "Corrected from brochure", with its citation. `reports/overrides-applied.csv` lists every correction applied. How to write one is in `docs/overrides.md`.
 

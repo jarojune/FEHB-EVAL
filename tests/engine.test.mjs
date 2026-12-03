@@ -302,6 +302,13 @@ test("separate hospital deductible is paid once across services, then coinsuranc
   assert.equal(r.medical, 1300);
 });
 
+test("0% coinsurance with a separate hospital deductible costs only the deductible (HealthPartners High maternity)", () => {
+  const stay = coins(0, { deductible: "waived", sepDeductible: { amount: 500, key: "hospital" } });
+  const { data, plan } = fixture({ services: { maternity: { facility: stay, professional: { raw: "Nothing", type: "nothing" } } } });
+  const r = E.estimate(data, plan, withAllowed({ maternity: 1 }, { maternity: 20000 }), CATALOG);
+  assert.equal(r.medical, 500);
+});
+
 test("household size used for limits matches the preset household factor", () => {
   assert.deepEqual(E.PEOPLE_FOR_LIMITS, A.HOUSEHOLD_FACTOR);
 });

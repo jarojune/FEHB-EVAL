@@ -560,6 +560,707 @@
       "reviewed": "2026-12-03",
       "reviewer": "Claude Code (AI-assisted)",
       "note": "Maternity care: nothing for prenatal care, the first postpartum visit and inpatient professional delivery services; $75 per office visit for later postpartum visits (page 37). The estimate's maternity professional charge is the delivery, so it costs nothing. The hospital stay is paid as for illness (Section 5(c))."
+    },
+    {
+      "planId": "11::basicoption",
+      "network": "in",
+      "field": "Hospital Stay--Vaginal Birth, Cesarean Birth (Maternity Care)",
+      "expect": {
+        "raw": "$500 Copayment",
+        "details": "Per admission. Waived when you deliver in a Blue Distinction Center for Maternity."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 500
+      },
+      "citation": {
+        "document": "2027 Blue Cross and Blue Shield Service Benefit Plan brochure (RI 71-005)",
+        "page": "46",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-005.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Basic Option Preferred facility care for maternity is limited to $500 per admission. The copay is waived at a Blue Distinction Center for Maternity; the estimate does not assume one, so it keeps the $500."
+    },
+    {
+      "planId": "13::fepbluefocus",
+      "network": "in",
+      "field": "Hospital Stay--Vaginal Birth, Cesarean Birth (Maternity Care)",
+      "expect": {
+        "raw": "$3,000 Copayment",
+        "details": "Limited to $3,000 per pregnancy for facility care."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 3000,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Blue Cross and Blue Shield Service Benefit Plan FEP Blue Focus brochure (RI 71-017)",
+        "page": "63",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-017.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Preferred facilities: $3,000 copayment per pregnancy (no deductible). One pregnancy per year is assumed, so this is a flat $3,000."
+    },
+    {
+      "planId": "13::fepbluefocus",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": "Facility care subject to a $3000 per pregnancy copayment."
+      },
+      "term": {
+        "type": "nothing",
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Blue Cross and Blue Shield Service Benefit Plan FEP Blue Focus brochure (RI 71-017)",
+        "page": "41",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-017.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Preferred professional maternity care (prenatal, delivery, postpartum): nothing, no deductible. Facility care is the separate $3,000 per-pregnancy copay (page 63)."
+    },
+    {
+      "planId": "EA::high",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "$60 Copayment",
+        "details": "Copayment for initial visit to specialist"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 60
+      },
+      "citation": {
+        "document": "2027 Capital Health Plan brochure (RI 73-197)",
+        "page": "34",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-197.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$10 for the initial primary care visit or $60 for the initial specialist visit; nothing for other maternity care, including delivery. The estimate uses the specialist ($60) initial visit. The hospital stay is $250 per day for up to 6 days."
+    },
+    {
+      "planId": "B6::bluevalueplus",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "$0 Copayment",
+        "details": "for preventive services"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.25,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 CareFirst BlueChoice brochure (RI 73-718)",
+        "page": "41",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-718.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Blue Value Plus: preventive prenatal care no charge; professional services at delivery 25% of the plan allowance. The brochure states no deductible for them. Non-preventive prenatal visits ($50) are not modeled."
+    },
+    {
+      "planId": "B6::hdhp",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "$0 Copayment",
+        "details": "for preventive services"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.2,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 CareFirst BlueChoice brochure (RI 73-718)",
+        "page": "117",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-718.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "HDHP: preventive prenatal care no charge; professional services at delivery: deductible, then 20% of the plan allowance."
+    },
+    {
+      "planId": "WJ::standard",
+      "network": "in",
+      "field": "Hospital Stay--Vaginal Birth, Cesarean Birth (Maternity Care)",
+      "expect": {
+        "raw": "20% Coinsurance",
+        "details": "20% coinsurance for Inpatient professional and facility delivery services"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.2,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Group Health Cooperative of South Central Wisconsin brochure (RI 73-061)",
+        "page": "32",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-061.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option: 20% coinsurance for inpatient professional and facility delivery services. The brochure marks benefits subject to the deductible with \"after deductible\"; this one isn't."
+    },
+    {
+      "planId": "WJ::standard",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": "Nothing for prenatal care or for the first postpartum care visit; $20 per office visit for all postpartum care visits thereafter. 20% coinsurance for Inpatient professional and facility delivery services."
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.2,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Group Health Cooperative of South Central Wisconsin brochure (RI 73-061)",
+        "page": "32",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-061.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Nothing for prenatal care or the first postpartum visit; 20% coinsurance for inpatient professional delivery services, no deductible. Later postpartum visits ($20 each) are not modeled."
+    },
+    {
+      "planId": "NM::highoption",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "$0",
+        "details": "Nothing for prenatal care or the first postpartum care visit; $10 per office visit for all postpartum care visits thereafter. $25 for inpatient professional delivery services."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 25
+      },
+      "citation": {
+        "document": "2027 Health Plan of Nevada brochure (RI 73-129)",
+        "page": "31",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-129.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Nothing for prenatal care or the first postpartum visit; $25 for inpatient professional delivery services. Later postpartum visits ($10 each) are not modeled."
+    },
+    {
+      "planId": "V3::highoption",
+      "network": "in",
+      "field": "Hospital Stay--Vaginal Birth, Cesarean Birth (Maternity Care)",
+      "expect": {
+        "raw": "20% Coinsurance",
+        "details": "$500 annual hospital deductible, then 20% of inpatient charges"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0,
+        "deductible": "waived",
+        "sepDeductible": {
+          "amount": 500,
+          "key": "hospital"
+        }
+      },
+      "citation": {
+        "document": "2027 HealthPartners brochure (RI 73-009)",
+        "page": "38",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-009.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Delivery: $500 hospital deductible (shared by inpatient and outpatient hospital services), then nothing for inpatient hospital maternity charges."
+    },
+    {
+      "planId": "V3::highoption",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": "$45 per office visit for postpartum care visits thereafter"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 HealthPartners brochure (RI 73-009)",
+        "page": "37",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-009.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Nothing for routine prenatal care or the first postpartum visit; the delivery's professional services have no separate charge. Later postpartum visits ($45 each) are not modeled."
+    },
+    {
+      "planId": "V3::standardoption",
+      "network": "in",
+      "field": "Hospital Stay--Vaginal Birth, Cesarean Birth (Maternity Care)",
+      "expect": {
+        "raw": "$1,500 Copayment",
+        "details": "$1,500 copay for inpatient hospital services, then nothing for inpatient hospital charges"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 1500
+      },
+      "citation": {
+        "document": "2027 HealthPartners brochure (RI 73-009)",
+        "page": "38",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-009.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "In-network: $1,500 copayment for inpatient hospital maternity services, then nothing."
+    },
+    {
+      "planId": "54::highoption",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": "Nothing for routine prenatal and postpartum care"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente Washington Core brochure (RI 73-012)",
+        "page": "39",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-012.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Nothing for routine prenatal and postpartum care and nothing for inpatient professional delivery services. Non-routine visits are charged as office visits; they are not modeled."
+    },
+    {
+      "planId": "54::standardoption",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": "Nothing for routine prenatal and postpartum care"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente Washington Core brochure (RI 73-012)",
+        "page": "39",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-012.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Nothing for routine prenatal and postpartum care and nothing for inpatient professional delivery services. Non-routine visits are charged as office visits; they are not modeled."
+    },
+    {
+      "planId": "PT::prosper",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": "Nothing for routine prenatal and postpartum care"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente Washington Core brochure (RI 73-012)",
+        "page": "39",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-012.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Nothing for routine prenatal and postpartum care and nothing for inpatient professional delivery services. Non-routine visits are charged as office visits; they are not modeled."
+    },
+    {
+      "planId": "JP::highoption",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "$30 Copayment",
+        "details": "0 Routine prenatal care/first postpartum care visit; $30 PCP visit; $40 per specialist visit"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 MD-Individual Practice Association brochure (RI 73-100)",
+        "page": "32",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-100.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$0 for routine prenatal care; $30 PCP / $40 specialist copays apply to postpartum visits after the first. Delivery has no separate professional charge; the hospital stay is $250 per day up to $750. The estimate's maternity professional charge is prenatal care and the delivery, so it costs nothing."
+    },
+    {
+      "planId": "LR::highoption",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "$30 Copayment",
+        "details": "$0 Routine prenatal care/first postpartum care visit; $30 PCP visit; $60 per specialist visit"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 UnitedHealthcare Insurance Company brochure (RI 73-890)",
+        "page": "31",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-890.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$0 for routine prenatal care; $30 PCP / $60 specialist copays apply to other visits. Delivery has no separate professional charge; the hospital stay is $150 per day up to $750 per admission. The estimate's maternity professional charge is prenatal care and the delivery, so it costs nothing."
+    },
+    {
+      "planId": "64::standardoption",
+      "network": "in",
+      "field": "Hospital Stay--Vaginal Birth, Cesarean Birth (Maternity Care)",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": "$650 per adminss ion hospital copaym ent applies for any inpatient hospitalization"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 650
+      },
+      "citation": {
+        "document": "2027 Medical Mutual of Ohio brochure (RI 73-017)",
+        "page": "54",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-017.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Maternity hospital services are paid under Section 5(c) (page 33): Standard Option inpatient hospital is $650 per admission."
+    },
+    {
+      "planId": "64::standardoption",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "Member Pays All Charges",
+        "details": "N/A"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 Medical Mutual of Ohio brochure (RI 73-017)",
+        "page": "33",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-017.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option maternity care (prenatal, delivery, postpartum): nothing. The workbook's \"Member Pays All Charges / N/A\" is an error."
+    },
+    {
+      "planId": "P2::highoptioncentral",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "$25 Copayment",
+        "details": "up to a maximum of $150 per pregnancy"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 150
+      },
+      "citation": {
+        "document": "2027 Presbyterian Health Plan brochure (RI 73-563)",
+        "page": "36",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-563.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High Option: $25 copay per visit up to a maximum of $150 per pregnancy; the inpatient delivery is included in the hospital copay ($175 per day up to 5 days). A routine pregnancy has more than 6 prenatal visits, so the estimate uses the $150 maximum. Perinatologist visits ($50) are not modeled."
+    },
+    {
+      "planId": "PS::standardoptioncentral",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "$30 Copayment",
+        "details": "$300 max per pregnancy no deductible"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 300,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Presbyterian Health Plan brochure (RI 73-563)",
+        "page": "36",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-563.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option: $30 copay per visit up to a maximum of $300 per pregnancy, no deductible. A routine pregnancy has more than 10 prenatal visits, so the estimate uses the $300 maximum. Inpatient delivery is 30% up to $2,000 per admission (the facility charge)."
+    },
+    {
+      "planId": "PS::standardoptioncentral",
+      "network": "in",
+      "field": "Hospital Stay--Vaginal Birth, Cesarean Birth (Maternity Care)",
+      "expect": {
+        "raw": "30% Coinsurance",
+        "details": "$2000 max per admission"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.3,
+        "maxPerUnit": 2000,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 Presbyterian Health Plan brochure (RI 73-563)",
+        "page": "36",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-563.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Delivery – inpatient: 30% coinsurance, $2,000 maximum per admission, deductible applies. The estimate applies the maximum to the coinsurance."
+    },
+    {
+      "planId": "PS::wellnessoptioncentral",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "$0 Copayment",
+        "details": "for routine care, $50 per office visit for all postpartum visits"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 Presbyterian Health Plan brochure (RI 73-563)",
+        "page": "36",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-563.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Wellness Option: $0 for routine prenatal care and the first postpartum visit; 0% coinsurance after the deductible for delivery services. Later postpartum visits ($50 each) are not modeled."
+    },
+    {
+      "planId": "PS::wellnessoptioncentral",
+      "network": "in",
+      "field": "Hospital Stay--Vaginal Birth, Cesarean Birth (Maternity Care)",
+      "expect": {
+        "raw": "0% Coinsurance",
+        "details": "deductible applies after delivery services"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 Presbyterian Health Plan brochure (RI 73-563)",
+        "page": "36",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-563.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Wellness Option: 0% coinsurance for delivery services; the deductible applies."
+    },
+    {
+      "planId": "DH::highoption",
+      "network": "in",
+      "field": "Hospital Stay--Vaginal Birth, Cesarean Birth (Maternity Care)",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": ""
+      },
+      "term": {
+        "type": "copay",
+        "amount": 100,
+        "perDay": true,
+        "capPerAdmission": 500
+      },
+      "citation": {
+        "document": "2027 QualChoice brochure (RI 73-860)",
+        "page": "51",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-860.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Maternity hospital services are paid under Section 5(c) (page 32): High Option inpatient hospital is $100 per day up to $500 per admission. The High Option deductible applies, because the brochure does not mark this benefit \"(No deductible)\" (page 50)."
+    },
+    {
+      "planId": "DH::highoption",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": "$20 Copay per visit for postpartum care visits"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 QualChoice brochure (RI 73-860)",
+        "page": "31",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-860.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Nothing for prenatal care, the first postpartum visit, or inpatient professional delivery services. Later postpartum visits ($20 each) are not modeled."
+    },
+    {
+      "planId": "DH::standardoption",
+      "network": "in",
+      "field": "Hospital Stay--Vaginal Birth, Cesarean Birth (Maternity Care)",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": ""
+      },
+      "term": {
+        "type": "copay",
+        "amount": 200,
+        "perDay": true,
+        "capPerAdmission": 1000
+      },
+      "citation": {
+        "document": "2027 QualChoice brochure (RI 73-860)",
+        "page": "51",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-860.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Maternity hospital services are paid under Section 5(c) (page 32): Standard Option inpatient hospital is $200 per day up to $1,000 per admission."
+    },
+    {
+      "planId": "DH::standardoption",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": "$20 Copayment per visit for postpartum care"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 QualChoice brochure (RI 73-860)",
+        "page": "31",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-860.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Nothing for prenatal care, the first postpartum visit, or inpatient professional delivery services. Later postpartum visits ($20 each) are not modeled."
+    },
+    {
+      "planId": "SF::standardoption",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "$15",
+        "details": "$15 for Post and Prenatal Care See ProfessionalIP or OP and other services."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 15
+      },
+      "citation": {
+        "document": "2027 SelectHealth brochure (RI 73-865)",
+        "page": "36",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-865.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "A single $15 office visit copay when pregnancy is confirmed; delivery is $500 per admission (the facility charge)."
+    },
+    {
+      "planId": "89::high",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "$7.50 Copayment",
+        "details": "$0 copay for office visits when enrolled in Maternal Program during the first trimester"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 Triple-S Salud brochure (RI 73-016)",
+        "page": "30",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-016.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$0 for office visits when enrolled in the Maternal Program during the first trimester (otherwise $7.50 per visit); nothing for delivery. The estimate assumes enrollment in the program."
+    },
+    {
+      "planId": "AS::highoption",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "25% Coinsurance",
+        "details": "$0 PCP Visit; $60 Specialist Visit"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.25
+      },
+      "citation": {
+        "document": "2027 UnitedHealthcare Insurance Company brochure (RI 73-905)",
+        "page": "33",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-905.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "In-network maternity care (prenatal, delivery, postpartum): 25% coinsurance of the Plan allowance."
+    },
+    {
+      "planId": "W5::highoption",
+      "network": "in",
+      "field": "Hospital Stay--Vaginal Birth, Cesarean Birth (Maternity Care)",
+      "expect": {
+        "raw": "$500 Copayment",
+        "details": "$0 copay for first post-natal visit only"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 500
+      },
+      "citation": {
+        "document": "2027 Western Health Advantage brochure (RI 73-936)",
+        "page": "37",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-936.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Delivery is subject to the inpatient hospital facility copay: $500 per admission (Section 5(c))."
+    },
+    {
+      "planId": "W5::highoption",
+      "network": "in",
+      "field": "Prenatal Care, Screening for Gestational Diabetes, Delivery, and Postpartum Care (Maternity Care)",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": "Routine prenatal care and lab tests."
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 Western Health Advantage brochure (RI 73-936)",
+        "page": "37",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-936.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Nothing for prenatal care, the first postpartum visit, or inpatient professional delivery services. Later postpartum visits ($25 each) are not modeled."
     }
   ],
   "familyLimits": [
