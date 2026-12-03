@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="{{CSP}}">
+<meta name="referrer" content="no-referrer">
+<title>FEHB {{YEAR}} Cost Comparator</title>
+<style>{{STYLE}}</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to main content</a>
+<header class="site">
+  <h1>FEHB {{YEAR}} Cost Comparator</h1>
+  <p class="tagline">Estimate your total yearly cost (your share of premiums plus out-of-pocket costs) for each Federal Employees Health Benefits plan available where you live.</p>
+  <p class="meta" id="data-version"></p>
+</header>
+
+<main id="main">
+  <section class="notice" aria-labelledby="notice-h">
+    <h2 id="notice-h">Before you use these results</h2>
+    <ul>
+      <li>Results are <strong>estimates</strong> based on the healthcare use and allowed charges you enter. They are not quotes.</li>
+      <li>This tool does not check whether your doctors, hospitals or pharmacies are in a plan's network, or whether a specific drug is on its formulary.</li>
+      <li>Coinsurance estimates depend on assumed allowed charges. Balance billing is not included.</li>
+      <li>Deductibles are modeled for the household as a whole; per-person deductibles, claim order and some benefit conditions are simplified.</li>
+      <li>Only in-network benefits are estimated. Medicare coordination is not modeled.</li>
+      <li>The official plan brochure controls if it differs from this tool. Nothing you enter leaves this page.</li>
+    </ul>
+    <label class="ack"><input type="checkbox" id="ack"> I understand these are estimates, not official plan costs.</label>
+  </section>
+
+  <section aria-labelledby="s1-h" class="step">
+    <h2 id="s1-h"><span class="num-badge" aria-hidden="true">1</span> Your circumstances</h2>
+    <div class="grid">
+      <div class="field"><label for="in-state">State or territory</label><select id="in-state"></select></div>
+      <div class="field"><label for="in-county">County</label><select id="in-county"></select>
+        <p class="hint">Listed counties are those where at least one plan limits its service area. If yours isn't listed, choose "My county isn't listed" to see statewide and nationwide plans.</p></div>
+      <div class="field" id="zip-field" hidden><label for="in-zip">ZIP code</label><input id="in-zip" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="\d{5}">
+        <p class="hint">Some plans cover only part of this county. Your ZIP code confirms whether they serve you.</p></div>
+      <div class="field"><label for="in-enrollment">Enrollment type</label><select id="in-enrollment"></select></div>
+      <div class="field"><label for="in-rate">Rate category</label><select id="in-rate"></select></div>
+      <div class="field"><label for="in-frequency">Premium shown per</label><select id="in-frequency"></select></div>
+    </div>
+    <p id="eligible-status" class="status" role="status"></p>
+  </section>
+
+  <section aria-labelledby="s2-h" class="step">
+    <h2 id="s2-h"><span class="num-badge" aria-hidden="true">2</span> Expected healthcare use for your household</h2>
+    <p>Enter how many times your whole household expects to use each service in a year. Starting points:</p>
+    <div class="btn-row">
+      <button type="button" data-preset="light">Light year</button>
+      <button type="button" data-preset="typical">Typical year</button>
+      <button type="button" data-preset="heavy">Heavy year</button>
+      <button type="button" data-preset="clear" class="secondary">Clear all</button>
+    </div>
+    <p class="hint">Presets are illustrations, not predictions. They scale with enrollment type, except for hospital stays, surgeries and ER visits.</p>
+    <div class="table-scroll">
+      <table class="use">
+        <caption>Medical services</caption>
+        <thead><tr><th scope="col">Service</th><th scope="col">Number per year</th><th scope="col">Unit</th><th scope="col">Assumed allowed charge ($)</th><th scope="col">Days per stay</th></tr></thead>
+        <tbody id="use-body"></tbody>
+      </table>
+    </div>
+    <div class="table-scroll">
+      <table class="use">
+        <caption>Prescriptions</caption>
+        <thead><tr><th scope="col">Drug category</th><th scope="col">Fills per year</th><th scope="col">Assumed cost per fill ($)</th></tr></thead>
+        <tbody id="rx-body"></tbody>
+      </table>
+    </div>
+    <p class="hint"><strong>About the dollar amounts:</strong> <span id="assumption-source"></span> Change them if you know your own costs.</p>
+    <div class="btn-row"><button type="button" id="btn-reset-assumptions" class="secondary">Restore default cost assumptions</button></div>
+  </section>
+
+  <section aria-labelledby="s3-h" class="step">
+    <h2 id="s3-h"><span class="num-badge" aria-hidden="true">3</span> Results</h2>
+    <div id="results-actions" class="toolbar" hidden>
+      <div class="filters">
+        <label>Network type <select id="f-network"><option value="">All</option></select></label>
+        <label>Plan type <select id="f-type"><option value="">All</option></select></label>
+        <label class="inline"><input type="checkbox" id="f-insufficient"> Hide plans with insufficient data</label>
+      </div>
+      <div class="btn-row">
+        <button type="button" id="btn-csv">Export CSV</button>
+        <button type="button" id="btn-json">Export JSON</button>
+        <button type="button" id="btn-print">Print</button>
+        <button type="button" id="btn-link">Copy shareable link</button>
+      </div>
+    </div>
+    <p class="hint">Net estimate = annual premium + estimated medical and drug costs − plan account credit. "If charges are ±50%" shows how sensitive the estimate is to the allowed-charge assumptions. Worst case = premium + out-of-pocket maximum − account credit. Select plan names for a full breakdown; tick boxes to compare plans side by side.</p>
+    <div id="results"></div>
+    <section id="compare-section" hidden aria-labelledby="cmp-h"><h3 id="cmp-h">Side by side</h3><div id="compare"></div></section>
+  </section>
+
+  <section aria-labelledby="s4-h" class="step no-print">
+    <h2 id="s4-h">Save or load a scenario</h2>
+    <p>Nothing is saved unless you choose to. Saved scenarios contain only the numbers and choices on this page.</p>
+    <div class="btn-row">
+      <button type="button" id="btn-import">Import scenario file</button>
+      <input type="file" id="file-import" accept="application/json,.json" hidden>
+      <button type="button" id="btn-save-local">Save on this device</button>
+      <button type="button" id="btn-load-local">Load saved scenario</button>
+      <button type="button" id="btn-clear-local" class="secondary">Clear locally saved data</button>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <p>Source data: <span id="sources"></span> (public-use files from the U.S. Office of Personnel Management). This tool is not affiliated with or endorsed by OPM or any carrier.</p>
+</footer>
+
+<dialog id="detail" aria-labelledby="detail-title">
+  <div class="dialog-head"><h2 id="detail-title"></h2><button type="button" id="detail-close">Close</button></div>
+  <div id="detail-body"></div>
+</dialog>
+<div id="live" class="sr-only" aria-live="polite"></div>
+
+<script type="application/json" id="fehb-data">{{DATA}}</script>
+<script>{{SCRIPT}}</script>
+</body>
+</html>

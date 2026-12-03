@@ -1,0 +1,17 @@
+{
+  "planYear": 2027,
+  "sources": {
+    "benefits": {"pattern": "2027-fehb-plan-benefits_*.xlsx"},
+    "planKey": {"pattern": "2027-fehb-plan-key_*.xlsx"},
+    "rates": {"pattern": "2027-fehb-rates_*.xlsx"},
+    "serviceArea": {"pattern": "2027-fehb-service-area_*.xlsx"}
+  },
+  "expected": {
+    "planOptions": 118,
+    "planKeyRows": 354,
+    "rateRows": 6018,
+    "serviceAreaRows": 9822,
+    "benefitRows": 236
+  },
+  "notes": "Expected counts are checked as warnings, not errors, so a re-issued workbook with a different row count still builds while drawing attention in the validation report."
+}
