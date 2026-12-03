@@ -4,7 +4,11 @@ import sys
 import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "pipeline"))
+import json  # noqa: E402
+import tempfile  # noqa: E402
+
 from benefit_parser import parse_money_field, parse_rx_tier, parse_term, rx_categories  # noqa: E402
+import overrides as ovr  # noqa: E402
 
 
 class TermTests(unittest.TestCase):
@@ -91,6 +95,95 @@ class RxTests(unittest.TestCase):
     def test_unknown_label_reported(self):
         _, unmapped = rx_categories([parse_rx_tier("Mystery Tier - $5 Copayment")])
         self.assertEqual(unmapped, ["Mystery Tier"])
+
+
+class PatternTests(unittest.TestCase):
+    def test_per_day_cap_word_orders(self):
+        for details, cap in [
+            ("$350 per day, up $1,050 maximum admission", 1050.0),
+            ("per day, up to $875 maximum", 875.0),
+            ("$100 Copay per day per admission to a maximum of $500 per admission", 500.0),
+            ("$200 per day copayment up to a maximum of $1000 per admission", 1000.0),
+        ]:
+            t = parse_term("$100 Copayment", details)
+            self.assertEqual((t["perDay"], t["capPerAdmission"], t["confidence"]), (True, cap, "high"), details)
+
+    def test_pcp_specialist_only_when_amount_matches(self):
+        self.assertEqual(parse_term("$20 Copayment", "$20 PCP/$35 Specialist cost share")["confidence"], "high")
+        self.assertEqual(parse_term("25% Coinsurance", "$0 PCP Visit; $60 Specialist Visit")["confidence"], "low")
+        self.assertEqual(parse_term("$50 Copayment", "$20 PCP/$35 Specialist cost share")["confidence"], "low")
+
+    def test_extra_copay_text_stays_low(self):
+        # An additional copay in the details must never be dropped as filler.
+        self.assertEqual(parse_term("40% Coinsurance", "Plus $300 Copayment.")["confidence"], "low")
+        self.assertEqual(parse_term("20% Coinsurance", "($10 copay for lab)")["confidence"], "low")
+
+    def test_children_and_authorization_are_noted(self):
+        t = parse_term("$25 Copayment", "per office visit (nothing for primary care office visits for children through age 17)")
+        self.assertEqual(t["confidence"], "high")
+        self.assertIn("children", t["notes"][0])
+        self.assertEqual(parse_term("30% Coinsurance", "Prior authorization required.")["confidence"], "high")
+        self.assertEqual(parse_term("10% Coinsurance", "subject to deductible")["deductible"], "applies")
+        self.assertEqual(parse_term("10% Coinsurance", "not subject to the deductible")["deductible"], "waived")
+
+
+def _override(**kw):
+    o = {"planId": "P::high", "network": "in", "field": "Rx specialty",
+         "expect": {"raw": "Specialty Tier - Not applicable", "details": ""},
+         "term": {"type": "coinsurance", "rate": 0.3, "maxPerUnit": 160, "deductible": "waived"},
+         "citation": {"document": "Brochure", "page": "82"}, "reviewed": "2026-12-03", "note": "Specialty is 30%, $160 max."}
+    o.update(kw)
+    return o
+
+
+class OverrideTests(unittest.TestCase):
+    def load(self, entries, year=2027, file_year=None):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, f"{file_year or year}.json"), "w") as f:
+                json.dump({"planYear": year, "overrides": entries}, f)
+            return ovr.load(d, file_year or year)
+
+    def test_missing_file_means_no_overrides(self):
+        with tempfile.TemporaryDirectory() as d:
+            self.assertEqual(ovr.load(d, 2027), ([], []))
+
+    def test_valid_override_applies(self):
+        entries, errors = self.load([_override()])
+        self.assertEqual(errors, [])
+        term = parse_term("Not applicable")
+        term["raw"] = "Specialty Tier - Not applicable"
+        errs = []
+        out = ovr.apply(term, entries[0], errs)
+        self.assertEqual(errs, [])
+        self.assertEqual((out["type"], out["rate"], out["maxPerUnit"], out["deductible"], out["confidence"]),
+                         ("coinsurance", 0.3, 160, "waived", "high"))
+        self.assertEqual(out["override"]["citation"], "Brochure, page 82")
+        self.assertIn("Corrected by manual review", out["notes"][0])
+
+    def test_stale_override_is_an_error_and_not_applied(self):
+        entries, _ = self.load([_override()])
+        term = parse_term("$50 Copayment")
+        errs = []
+        out = ovr.apply(term, entries[0], errs)
+        self.assertEqual(len(errs), 1)
+        self.assertEqual(out["type"], "copay")
+
+    def test_invalid_entries_rejected(self):
+        bad = [
+            _override(term={"type": "coinsurance", "rate": 30}),
+            _override(planId="P::std", term={"type": "copay"}),
+            _override(planId="P::x", term={"type": "copay", "amount": 5, "confidence": "high"}),
+            _override(planId="P::y", citation={"document": "Brochure"}),
+            _override(planId="P::z", reviewed="Dec 3"),
+            _override(planId="P::w", network="both"),
+        ]
+        _, errors = self.load(bad)
+        for i in range(1, len(bad) + 1):
+            self.assertTrue(any(e.startswith(f"override #{i} ") for e in errors), (i, errors))
+        _, errors = self.load([_override(), _override()])
+        self.assertTrue(any("duplicate" in e for e in errors))
+        _, errors = self.load([_override()], year=2027, file_year=2026)
+        self.assertTrue(any("planYear must be 2026" in e for e in errors), errors)
 
 
 if __name__ == "__main__":

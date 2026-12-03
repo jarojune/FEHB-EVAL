@@ -25,11 +25,14 @@ _RE_DED_WAIVED = re.compile(
 _RE_DED_APPLIES = re.compile(
     r"after (?:the |plan |in-network |out-of-network |meeting )?(?:\$[\d,]+(?:/\$[\d,]+)?\s*)?"
     r"(?:\w+ )?(?:deductible|ded\b)|deductible applies|deductible is met|after meeting|"
-    r"calendar year deductible|plus deductible|\(deducti ble applies\)",
+    r"calendar year deductible|plus deductible|\(deducti ble applies\)|subject to (?:the )?(?:calendar year )?deductible",
     re.I,
 )
+# "per day, up to $875 maximum", "$350 per day, up $1,050 maximum admission",
+# "$100 copay per day per admission to a maximum of $500 per admission".
 _RE_PER_DAY_CAP = re.compile(
-    r"per day[,;]?\s*(?:up to|to a)\s*(?:a\s*)?(?:maximum of\s*)?" + MONEY + r"\s*(?:per admission|per admit|per stay)?",
+    r"(?:\$[\d,]+\s*copay(?:ment)?\s*)?per day\b[^$.;]{0,40}?\b(?:up to|up|to)\s+(?:a\s+)?(?:maximum\s+(?:of\s+)?)?" + MONEY
+    + r"(?:\s*maximum)?(?:\s*(?:per\s+)?(?:admission|admit|stay))?",
     re.I,
 )
 _RE_PER_DAY = re.compile(r"per day", re.I)
@@ -39,6 +42,14 @@ _RE_WAIVED_IF_ADMITTED = re.compile(r"waived if (?:you are )?admitted|if you are
 _RE_VISIT_LIMIT = re.compile(r"(\d+)\s*(?:combined\s+)?visits?\b|limited to|up to (?:a )?(?:combined )?\d+", re.I)
 _RE_FIRST_FREE = re.compile(r"(\d+)\s*(?:visits?\s*)?for free", re.I)
 
+# "$20 PCP/$35 Specialist cost share", "$25 PCP visit; $40 specialist visit".
+_RE_PCP_SPEC = re.compile(
+    r"\$([\d,]+)\s*(?:pcp|primary care)(?: office)?(?: visit)?\s*[/;,]\s*\$([\d,]+)\s*specialist(?: office)?(?: visit)?(?: cost[- ]share)?",
+    re.I,
+)
+# "(nothing for children through age 17)", "$0 for children thru age 17", "nothing from infancy through age 4".
+_RE_CHILDREN = re.compile(r"\(?[^.;()]*\b(?:children|infancy)\b[^.;()]*\)?", re.I)
+
 # Phrases that describe the benefit but do not change the modeled calculation.
 _BENIGN = [
     re.compile(p, re.I)
@@ -46,8 +57,8 @@ _BENIGN = [
         r"of (?:our |the )?plan\s*allowan\s*ce",
         r"of (?:our |the )?(?:plan'?s? )?allowance",
         r"per (?:office |specialty care office |specialist |primary care )?visit",
-        r"per (?:test|admission|admit|stay|occurrence|service|item)",
-        r"prior authori[sz]ation",
+        r"per (?:test|admission|admit|stay|occurrence|service|item|surgery|procedure)(?: or procedure)?",
+        r"prior auth\w*[^.;]*",
         r"plan provisions apply",
         r"see brochure",
         r"coinsurance applies to eligible charge",
@@ -55,8 +66,13 @@ _BENIGN = [
         r"in-network cost-sharing applies",
         r"private room rate",
         r"semiprivate",
-        r"prior approval",
-        r"pre-?certification",
+        r"prior approval[^.;]*",
+        r"pre-?certification[^.;]*",
+        r"covered as medically necessary",
+        r"then coinsurance",
+        r"(?:your )?cost[- ]shar\w* (?:responsibilities )?(?:are|is) no greater than (?:for )?(?:any )?other[^.;]*",
+        r"same as (?:any )?other (?:covered )?(?:illness|condition)[^.;]*",
+        r"benefits may vary depending on services rendered",
         r"per (?:[a-z]+ ){0,3}(?:admission|visit|stay)",
         r"per facility",
         r"in a physician'?s office",
@@ -194,6 +210,17 @@ def parse_term(value, details=None) -> dict:
         term["notes"].append("Visit or day limits apply (see source text); limits are not enforced in the estimate")
         recognized = True
         residual = re.sub(r"[^.;]*(?:visits?|limited to|up to)[^.;]*", " ", residual)
+
+    m = _RE_PCP_SPEC.search(low)
+    if m and term["type"] == "copay" and term["amount"] in (_money(m.group(1)), _money(m.group(2))):
+        term["notes"].append("Cost share differs for primary care and specialist providers; the estimate uses the source value")
+        recognized = True
+        residual = _RE_PCP_SPEC.sub(" ", residual)
+
+    if _RE_CHILDREN.search(low):
+        term["notes"].append("Lower cost sharing for children is not modeled; the estimate uses the adult amount")
+        recognized = True
+        residual = _RE_CHILDREN.sub(" ", residual)
 
     for rx in _BENIGN:
         if rx.search(residual):
