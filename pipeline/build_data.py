@@ -530,7 +530,7 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
         "planYear": year,
         "schemaVersion": SCHEMA_VERSION,
         "methodologyVersion": METHODOLOGY_VERSION,
-        "buildDate": dt.date.today().isoformat(),
+        "buildDate": build_date(),
         "sources": [
             {"role": k, "file": os.path.basename(v), "sha256": sha256(v)} for k, v in paths.items()
         ],
@@ -578,6 +578,21 @@ def compact(o, table: list, index: dict):
     if isinstance(o, list):
         return [compact(v, table, index) for v in o]
     return o
+
+
+def build_date() -> str:
+    """Build date stamped into the data.
+
+    ``FEHB_BUILD_DATE=YYYY-MM-DD`` overrides today's date so a rebuild can be byte-for-byte
+    reproducible; CI uses this to check that committed build outputs are up to date.
+    """
+    override = os.environ.get("FEHB_BUILD_DATE", "").strip()
+    if override:
+        try:
+            return dt.date.fromisoformat(override).isoformat()
+        except ValueError:
+            sys.exit(f"FEHB_BUILD_DATE must be YYYY-MM-DD, got '{override}'")
+    return dt.date.today().isoformat()
 
 
 def finish(report: Report, reports_dir: str, data, year, out_dir=None) -> int:

@@ -1,5 +1,7 @@
 # FEHB Cost Comparator
 
+[![CI](https://github.com/jarojune/FEHB-EVAL/actions/workflows/ci.yml/badge.svg)](https://github.com/jarojune/FEHB-EVAL/actions/workflows/ci.yml)
+
 An offline, single-file web page for comparing **2027 Federal Employees Health Benefits (FEHB)** plans by estimated total yearly cost to the employee: your share of premiums, plus estimated out-of-pocket costs for the care you expect to use, minus any plan HSA or HRA contribution.
 
 It is built from OPM's public-use plan workbooks. Everything runs in your browser; nothing you enter is sent anywhere.
@@ -40,7 +42,7 @@ Details are in [`docs/calculation-methodology.md`](docs/calculation-methodology.
 Requirements: Python 3.10+ with `openpyxl`, and Node 18+ for tests.
 
 ```bash
-pip install openpyxl
+pip install -r requirements.txt
 python3 build.py              # rebuild data from Data/*.xlsx, then bundle
 python3 build.py --skip-data  # bundle only, using generated/fehb-2027.json
 ```
@@ -62,6 +64,18 @@ node tests/smoke.mjs                       # browser smoke test (needs Playwrigh
 
 The golden premiums in `tests/test-scenarios.json` were read directly from the workbooks, independently of the pipeline.
 
+### Continuous integration
+
+`.github/workflows/ci.yml` runs on every push and on pull requests to `main`. It calls `scripts/ci-check.sh`, which you can also run locally before pushing:
+
+1. Rebuilds the data and the bundle from `Data/*.xlsx`.
+2. Fails if `dist/`, `generated/` or `reports/` differ from the committed files. This catches a source change committed without rebuilding. To make the rebuild reproducible, the script reuses the committed build date through `FEHB_BUILD_DATE`.
+3. Runs the parser tests, the engine and golden tests, and the browser smoke test.
+
+Every run uploads `reports/parser-exceptions.csv` and the validation report as a `data-reports` artifact. A failed run also uploads smoke-test screenshots.
+
+**If CI says build outputs are out of date:** run `python3 build.py` and commit the changes in `dist/`, `generated/` and `reports/`.
+
 ### A new plan year
 
 1. Put the new workbooks in `Data/`.
@@ -78,6 +92,8 @@ generated/            normalized data JSON (build output, committed)
 reports/              validation report and parser exceptions (build output, committed)
 dist/                 the standalone HTML application (build output, committed)
 tests/                parser, engine, golden and browser smoke tests
+scripts/ci-check.sh   rebuild + up-to-date check + all tests (used by CI)
+.github/workflows/    GitHub Actions CI
 docs/                 calculation methodology
 designdoc.md          design document
 designdoc-review.md   design review that informed v1.1
