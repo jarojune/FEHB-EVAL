@@ -1,7 +1,7 @@
 /*
- * Default assumptions: service catalog, illustrative allowed charges, drug costs and
+ * Default assumptions: service catalog, cited default allowed charges, drug costs and
  * utilization presets. Every value here is an editable ASSUMPTION, not an FEHB-provided
- * price. See docs/calculation-methodology.md, section "Default assumptions".
+ * price. Each default carries a `basis` naming its source (or marking it as the author's estimate). See docs/calculation-methodology.md, section "Default assumptions".
  */
 (function (root, factory) {
   const api = factory();
@@ -10,52 +10,187 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const ASSUMPTIONS_VERSION = "2027.1";
+  const ASSUMPTIONS_VERSION = "2027.2";
   const ASSUMPTIONS_SOURCE =
-    "Illustrative allowed charges chosen by the tool author. They are rough " +
-    "planning values, not prices from FEHB, OPM or any carrier. A cited third-party table is planned.";
+    "Defaults are national averages for people with employer coverage, taken from published analyses " +
+    "by KFF, the Health Care Cost Institute (HCCI) and the Maine Bureau of Insurance. Medical prices are " +
+    "adjusted to 2025 dollars with the BLS medical care services price index. A few values have no " +
+    "published source and are the tool author's estimates; they are marked. Real prices vary widely by " +
+    "area, provider and plan.";
 
-  // Order matters: services are processed in this order when applying the deductible.
+  // Price adjustment: BLS CPI-U, Medical care services, U.S. city average (series CUUR0000SAM2),
+  // annual averages. factor = index[BASE_YEAR] / index[source data year].
+  const PRICE_INDEX = {
+    series: "CUUR0000SAM2",
+    name: "BLS CPI-U Medical care services (annual average)",
+    baseYear: 2025,
+    values: { 2018: 517.805, 2021: 573.096, 2022: 597.710, 2023: 595.636, 2025: 632.777 },
+  };
+
+  function indexFor(dataYear) {
+    if (Array.isArray(dataYear)) {
+      return dataYear.reduce((a, y) => a + PRICE_INDEX.values[y], 0) / dataYear.length;
+    }
+    return PRICE_INDEX.values[dataYear];
+  }
+  function adjustmentFactor(dataYear) {
+    return PRICE_INDEX.values[PRICE_INDEX.baseYear] / indexFor(dataYear);
+  }
+
+  // Citable sources. Every default with basis "cited" or "derived" refers to one of these.
+  const SOURCES = {
+    kffCommon: {
+      short: "KFF 2020",
+      title: "How costly are common health services in the United States?",
+      publisher: "Peterson-KFF Health System Tracker", published: "2020-11-04",
+      data: "IBM MarketScan, large employer plans, 2018 allowed amounts (plan plus enrollee payments)",
+      url: "https://www.healthsystemtracker.org/chart-collection/how-costly-are-common-health-services-in-the-united-states/",
+    },
+    kffMentalInpatient: {
+      short: "KFF 2026",
+      title: "Cost and utilization of inpatient mental health and substance use treatment",
+      publisher: "Peterson-KFF Health System Tracker", published: "2026-06-29",
+      data: "Merative MarketScan, adults 18-64 with large employer coverage, 2023",
+      url: "https://www.healthsystemtracker.org/brief/cost-and-utilization-of-inpatient-mental-health-and-substance-use-treatment/",
+    },
+    kffPregnancy: {
+      short: "KFF 2025",
+      title: "Health Costs Associated with Pregnancy, Childbirth, and Postpartum Care",
+      publisher: "KFF", published: "2025-09",
+      data: "Merative MarketScan, women in employer plans, 2021-2023",
+      url: "https://www.kff.org/health-costs/health-costs-associated-with-pregnancy-childbirth-and-postpartum-care/",
+    },
+    hcciUrgentCare: {
+      short: "HCCI 2026a",
+      title: "Urgent care spending increased by 50% over 5 years, driven by higher use",
+      publisher: "Health Care Cost Institute", published: "2026-01-28",
+      data: "Employer-sponsored insurance claims, 2022 (evaluation and management visits)",
+      url: "https://healthcostinstitute.org/all-hcci-reports/urgent-care-spending-increased-by-50-over-5-years-driven-by-higher-use/",
+    },
+    hcciImaging: {
+      short: "HCCI 2026b",
+      title: "Most spending on imaging services went to CT scans, x-rays and ultrasounds",
+      publisher: "Health Care Cost Institute", published: "2026-06-09",
+      data: "Employer-sponsored insurance claims, 2022",
+      url: "https://healthcostinstitute.org/all-hcci-reports/most-spending-on-imaging-services-went-to-ct-scans-x-rays-and-ultrasounds/",
+    },
+    healthPricesPT: {
+      short: "HealthPrices.org",
+      title: "Physical Therapy, Exercises: national average",
+      publisher: "Health Care Cost Institute (HealthPrices.org)", published: "2024-10-29",
+      data: "Employer-sponsored insurance; the data year is not stated on the page",
+      url: "https://www.healthprices.org/physical-therapy-exercises/national",
+    },
+    maineRx: {
+      short: "Maine BOI 2025",
+      title: "Report on Data Call Related to Prescription Drug Coverage of Generics and Biosimilars",
+      publisher: "Maine Bureau of Insurance", published: "2025-05",
+      data: "Seven commercial carriers in Maine, plan year 2023, 30-day prescriptions (Section III, All Carriers table)",
+      url: "https://lldc.mainelegislature.org/Open/Rpts/hg9397_5_m2m345_2025.pdf",
+    },
+  };
+
+  // basis.kind: "cited"  - value = basis.original x adjustmentFactor(basis.dataYear), rounded to dollars
+  //                        (or basis.original itself when basis.adjusted is false);
+  //             "derived" - computed from a cited value as explained in basis.note;
+  //             "author"  - the tool author's estimate; no published source.
+  // daysBasis has the same shape for the default days per stay.
   const SERVICES = [
     { key: "preventive", label: "Preventive care visit", unit: "visit", allowed: 300, days: null,
-      help: "Annual physical, well-child visit or screening. Usually $0 in-network." },
-    { key: "primaryCare", label: "Primary care visit", unit: "visit", allowed: 150, days: null,
-      help: "Office visit with a primary care provider for an illness or follow-up." },
-    { key: "specialist", label: "Specialist visit", unit: "visit", allowed: 250, days: null,
-      help: "Office visit with a specialist such as a dermatologist or cardiologist." },
-    { key: "urgentCare", label: "Urgent care visit", unit: "visit", allowed: 200, days: null, help: "" },
-    { key: "emergency", label: "Emergency room visit", unit: "visit", allowed: 2500, days: null,
-      help: "Assumes the visit does not result in a hospital admission." },
+      help: "Annual physical, well-child visit or screening. Usually $0 in-network.",
+      basis: { kind: "author", note: "No single published average covers the mix of preventive visits and screenings. Usually $0 in-network, so it rarely affects results." } },
+    { key: "primaryCare", label: "Primary care visit", unit: "visit", allowed: 110, days: null,
+      help: "Office visit with a primary care provider for an illness or follow-up.",
+      basis: { kind: "cited", source: "kffCommon", original: 89.79, dataYear: 2018,
+        note: "Established-patient office visit, level 3 (the most common level)." } },
+    { key: "specialist", label: "Specialist visit", unit: "visit", allowed: 162, days: null,
+      help: "Office visit with a specialist such as a dermatologist or cardiologist.",
+      basis: { kind: "cited", source: "kffCommon", original: 132.81, dataYear: 2018,
+        note: "Established-patient office visit, level 4. Using level 4 for specialists is the author's choice." } },
+    { key: "urgentCare", label: "Urgent care visit", unit: "visit", allowed: 233, days: null, help: "",
+      basis: { kind: "cited", source: "hcciUrgentCare", original: 220, dataYear: 2022, note: "Average price of an urgent care visit." } },
+    { key: "emergency", label: "Emergency room visit", unit: "visit", allowed: 2388, days: null,
+      help: "Assumes the visit does not result in a hospital admission.",
+      basis: { kind: "cited", source: "hcciUrgentCare", original: 2256, dataYear: 2022, note: "Average price of an emergency room visit." } },
     { key: "labs", label: "Lab test or X-ray", unit: "test", allowed: 100, days: null,
-      help: "Blood tests, urinalysis, X-rays and ultrasounds." },
-    { key: "imaging", label: "CT, MRI or PET scan", unit: "scan", allowed: 1200, days: null, help: "" },
-    { key: "physicalTherapy", label: "Physical therapy visit", unit: "visit", allowed: 120, days: null, help: "" },
-    { key: "occupationalTherapy", label: "Occupational therapy visit", unit: "visit", allowed: 120, days: null, help: "" },
-    { key: "speechTherapy", label: "Speech therapy visit", unit: "visit", allowed: 120, days: null, help: "" },
-    { key: "chiropractic", label: "Chiropractic visit", unit: "visit", allowed: 75, days: null, help: "" },
+      help: "Blood tests, urinalysis, X-rays and ultrasounds.",
+      basis: { kind: "author", note: "Lab tests are usually far cheaper than X-rays (about $300 in HCCI 2026b), so one blended figure is a rough compromise." } },
+    { key: "imaging", label: "CT, MRI or PET scan", unit: "scan", allowed: 1522, days: null, help: "",
+      basis: { kind: "cited", source: "hcciImaging", original: 1438, dataYear: 2022,
+        note: "Average CT scan price, the most-used of the three. An MRI averaged $1,959." } },
+    { key: "physicalTherapy", label: "Physical therapy visit", unit: "visit", allowed: 156, days: null, help: "",
+      basis: { kind: "cited", source: "healthPricesPT", original: 156, dataYear: null, adjusted: false,
+        note: "Not adjusted for inflation because the data year is not stated." } },
+    { key: "occupationalTherapy", label: "Occupational therapy visit", unit: "visit", allowed: 156, days: null, help: "",
+      basis: { kind: "derived", source: "healthPricesPT", note: "Assumed equal to a physical therapy visit; no separate published average was found." } },
+    { key: "speechTherapy", label: "Speech therapy visit", unit: "visit", allowed: 156, days: null, help: "",
+      basis: { kind: "derived", source: "healthPricesPT", note: "Assumed equal to a physical therapy visit; no separate published average was found." } },
+    { key: "chiropractic", label: "Chiropractic visit", unit: "visit", allowed: 75, days: null, help: "",
+      basis: { kind: "author", note: "No published national average for employer plans was found." } },
     { key: "mentalHealthVisit", label: "Mental health or substance use visit", unit: "visit", allowed: 150, days: null,
-      help: "Therapy or psychiatry office visit." },
-    { key: "mentalHealthInpatient", label: "Mental health or substance use inpatient stay", unit: "stay", allowed: 15000, days: 7,
-      help: "" },
-    { key: "outpatientSurgery", label: "Outpatient surgery", unit: "surgery", allowed: 6000, days: null,
-      help: "Facility and surgeon charges combined (70% facility, 30% surgeon)." },
-    { key: "inpatientAdmission", label: "Hospital admission with surgery", unit: "admission", allowed: 25000, days: 3,
-      help: "Facility and surgeon charges combined (80% facility, 20% surgeon)." },
-    { key: "maternity", label: "Childbirth (prenatal care through delivery)", unit: "birth", allowed: 15000, days: 2,
-      help: "Hospital stay plus professional maternity care (60% facility, 40% professional)." },
+      help: "Therapy or psychiatry office visit.",
+      basis: { kind: "author", note: "No published national average for employer plans was found." } },
+    { key: "mentalHealthInpatient", label: "Mental health or substance use inpatient stay", unit: "stay", allowed: 16891, days: 6,
+      help: "",
+      basis: { kind: "cited", source: "kffMentalInpatient", original: 15900, dataYear: 2023, note: "Mean cost of a mental health admission (substance use admissions averaged $15,500)." },
+      daysBasis: { kind: "cited", source: "kffMentalInpatient", note: "Median length of stay." } },
+    { key: "outpatientSurgery", label: "Outpatient surgery", unit: "surgery", allowed: 9281, days: null,
+      help: "Facility and surgeon charges combined (70% facility, 30% surgeon).",
+      basis: { kind: "cited", source: "kffCommon", original: 7595, dataYear: 2018,
+        note: "Outpatient meniscus repair, used as a typical outpatient procedure. The facility/surgeon split is the author's estimate." } },
+    { key: "inpatientAdmission", label: "Hospital admission with surgery", unit: "admission", allowed: 57857, days: 3,
+      help: "Facility and surgeon charges combined (80% facility, 20% surgeon).",
+      basis: { kind: "cited", source: "kffCommon", original: 47345, dataYear: 2018,
+        note: "Average surgical admission, including professional services. The facility/surgeon split is the author's estimate." },
+      daysBasis: { kind: "author", note: "No published length of stay for this mix of surgeries was found." } },
+    { key: "maternity", label: "Childbirth (prenatal care through delivery)", unit: "birth", allowed: 21940, days: 2,
+      help: "Hospital stay plus professional maternity care (60% facility, 40% professional).",
+      basis: { kind: "cited", source: "kffPregnancy", original: 20416, dataYear: [2021, 2022, 2023],
+        note: "Average total cost of pregnancy, childbirth and postpartum care, not counting the newborn. The facility/professional split is the author's estimate." },
+      daysBasis: { kind: "author", note: "A typical stay for an uncomplicated vaginal delivery." } },
     { key: "dme", label: "Durable medical equipment item", unit: "item", allowed: 500, days: null,
-      help: "For example a CPAP machine, crutches or a blood glucose monitor." },
+      help: "For example a CPAP machine, crutches or a blood glucose monitor.",
+      basis: { kind: "author", note: "Equipment prices range from tens to thousands of dollars; no useful single average was found." } },
   ];
 
+  // Drug costs are the gross cost per 30-day prescription (before manufacturer rebates), because
+  // pharmacy coinsurance is applied to the pre-rebate price. They are 2023 values and are not
+  // inflation-adjusted.
   const RX = [
-    { key: "preventive", label: "Preventive drugs and vaccines", cost: 20,
-      help: "Drugs on the plan's $0 preventive list, such as some vaccines and contraceptives." },
-    { key: "generic", label: "Generic drugs", cost: 15, help: "Cost per 30-day fill." },
-    { key: "preferredBrand", label: "Preferred brand-name drugs", cost: 400, help: "Cost per 30-day fill." },
-    { key: "nonPreferred", label: "Non-preferred drugs", cost: 600, help: "Cost per 30-day fill." },
-    { key: "specialty", label: "Specialty drugs", cost: 6000,
-      help: "Cost per 30-day fill. Specialty drugs often dominate total cost." },
+    { key: "preventive", label: "Preventive drugs and vaccines", cost: 28,
+      help: "Drugs on the plan's $0 preventive list, such as some vaccines and contraceptives.",
+      basis: { kind: "derived", source: "maineRx", note: "Assumed equal to a generic fill; most preventive-list drugs are generics. Usually $0, so it rarely affects results." } },
+    { key: "generic", label: "Generic drugs", cost: 28, help: "Cost per 30-day fill.",
+      basis: { kind: "cited", source: "maineRx", original: 27.92, dataYear: 2023, adjusted: false,
+        note: "Gross cost per generic prescription ($64.5M / 2.31M fills)." } },
+    { key: "preferredBrand", label: "Preferred brand-name drugs", cost: 497, help: "Cost per 30-day fill.",
+      basis: { kind: "cited", source: "maineRx", original: 497.24, dataYear: 2023, adjusted: false,
+        note: "Gross cost per brand-name prescription ($162.3M / 326,448 fills)." } },
+    { key: "nonPreferred", label: "Non-preferred drugs", cost: 497, help: "Cost per 30-day fill.",
+      basis: { kind: "derived", source: "maineRx", note: "Assumed equal to the brand-name average; the source does not separate preferred and non-preferred drugs." } },
+    { key: "specialty", label: "Specialty drugs", cost: 6071,
+      help: "Cost per 30-day fill. Specialty drugs often dominate total cost.",
+      basis: { kind: "cited", source: "maineRx", original: 6071.26, dataYear: 2023, adjusted: false,
+        note: "Gross cost per specialty prescription ($316.0M / 52,047 fills)." } },
   ];
+
+  /** One-line, human-readable basis for a default value. */
+  function describeBasis(b, money) {
+    if (!b) return "";
+    const fmt = (n) => "$" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
+    if (b.kind === "author") return "Author's estimate. " + b.note;
+    const src = SOURCES[b.source] ? SOURCES[b.source].short : b.source;
+    if (b.kind === "derived") return "Derived from " + src + ". " + b.note;
+    let s = src + ": ";
+    if (money && b.original != null) {
+      s += fmt(b.original);
+      const yr = Array.isArray(b.dataYear) ? b.dataYear[0] + "-" + b.dataYear[b.dataYear.length - 1] : b.dataYear;
+      if (yr) s += " (" + yr + ")";
+      if (b.adjusted !== false && b.dataYear) s += ", × " + adjustmentFactor(b.dataYear).toFixed(3) + " to " + PRICE_INDEX.baseYear + " dollars";
+      s += ". ";
+    }
+    return s + b.note;
+  }
 
   // Household totals for one person. Presets are scaled for larger enrollments (see presetFor).
   const PRESETS = {
@@ -108,7 +243,7 @@
   }
 
   return {
-    ASSUMPTIONS_VERSION, ASSUMPTIONS_SOURCE, SERVICES, RX, PRESETS, HOUSEHOLD_FACTOR,
-    presetFor, defaultAssumptions,
+    ASSUMPTIONS_VERSION, ASSUMPTIONS_SOURCE, PRICE_INDEX, SOURCES, SERVICES, RX, PRESETS, HOUSEHOLD_FACTOR,
+    presetFor, defaultAssumptions, adjustmentFactor, describeBasis,
   };
 });

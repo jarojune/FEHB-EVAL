@@ -43,7 +43,7 @@ The application is a comparison aid. It does not make official eligibility, cove
 |---|---|---|
 | Primary user | **Active employees** | Default rate category is `NP Active`; Medicare coordination is deferred to a later phase (§12.8). Other rate categories remain selectable because the data supports them at no extra cost. |
 | Whose cost | **Employee cost only** | The government share is not shown in results. It is retained in neither the runtime data nor the exports. |
-| Third-party allowed-charge tables | **Allowed** | Default allowed charges may come from a cited third-party source. Until a source is selected and cited, defaults are labeled as the author's illustrative values (tracked as a follow-up issue). |
+| Third-party allowed-charge tables | **Allowed** | Default allowed charges and drug costs come from cited published averages (KFF, HCCI, Maine Bureau of Insurance), adjusted to 2025 dollars. Values without a source are marked as the author's estimates. Each default's basis is shown in the UI and in the methodology, §8. |
 | Plan years | **One year at a time** | The build takes a `--year` argument and a per-year config, but the runtime holds a single plan year. Imported scenarios from a different year are rejected. |
 
 ### 1.2 Out of scope

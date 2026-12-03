@@ -187,3 +187,29 @@ test("golden: breakdown reproduces the displayed total for every plan", () => {
     }
   }
 });
+
+// ---------------------------------------------------------------- default-assumption citations
+test("assumptions: every default has a basis, and cited values reproduce from the source", () => {
+  const KINDS = new Set(["cited", "derived", "author"]);
+  const check = (key, value, b, money) => {
+    assert.ok(b && KINDS.has(b.kind), key + ": missing or unknown basis");
+    assert.ok(typeof b.note === "string" && b.note.length > 0, key + ": basis needs a note");
+    if (b.kind === "author") return;
+    assert.ok(A.SOURCES[b.source], key + ": unknown source " + b.source);
+    if (b.kind === "cited" && money) {
+      const expected = b.adjusted === false ? b.original : b.original * A.adjustmentFactor(b.dataYear);
+      assert.ok(Number.isFinite(expected), key + ": cannot reproduce (missing index year?)");
+      assert.equal(value, Math.round(expected), key + ": default does not match source x adjustment");
+    }
+  };
+  for (const s of A.SERVICES) {
+    check(s.key, s.allowed, s.basis, true);
+    if (s.days) check(s.key + " days", s.days, s.daysBasis, false);
+  }
+  for (const r of A.RX) check("rx " + r.key, r.cost, r.basis, true);
+  for (const [id, src] of Object.entries(A.SOURCES)) {
+    for (const f of ["short", "title", "publisher", "published", "data", "url"]) assert.ok(src[f], id + ": source needs " + f);
+    assert.match(src.url, /^https:\/\//, id + ": url must be https");
+  }
+  assert.ok(A.PRICE_INDEX.values[A.PRICE_INDEX.baseYear], "price index needs the base year");
+});

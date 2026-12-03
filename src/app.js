@@ -243,11 +243,31 @@
     return inp;
   }
 
+  // Where a default dollar amount (and default days per stay) came from.
+  function basisNote(b, daysBasis) {
+    if (!b) return null;
+    let text = "Default: " + A.describeBasis(b, true);
+    if (daysBasis) text += " Days per stay: " + (daysBasis.kind === "author" ? "author's estimate. " + daysBasis.note : A.describeBasis(daysBasis, false));
+    return h("span", { class: "basis" + (b.kind === "author" ? " author" : "") }, text);
+  }
+
+  function renderSources() {
+    const list = clear($("assumption-sources"));
+    for (const id of Object.keys(A.SOURCES)) {
+      const src = A.SOURCES[id];
+      list.append(h("li", null, h("strong", null, src.short + ": "), src.publisher + ", \u201c" + src.title + ",\u201d published " + src.published + ". Data: " + src.data + ". ",
+        h("a", { href: src.url, rel: "noopener noreferrer", target: "_blank" }, src.url)));
+    }
+    const pi = A.PRICE_INDEX;
+    list.append(h("li", null, h("strong", null, "Price adjustment: "), "medical prices are converted to " + pi.baseYear + " dollars with the " + pi.name + ", series " + pi.series +
+      ". Drug costs are 2023 values and are not adjusted. Source: U.S. Bureau of Labor Statistics, via FRED (Federal Reserve Bank of St. Louis)."));
+  }
+
   function renderUse() {
     const body = clear($("use-body"));
     for (const s of A.SERVICES) {
       body.append(h("tr", null,
-        h("th", { scope: "row" }, h("span", { class: "svc" }, s.label), s.help ? h("span", { class: "help" }, s.help) : null),
+        h("th", { scope: "row" }, h("span", { class: "svc" }, s.label), s.help ? h("span", { class: "help" }, s.help) : null, basisNote(s.basis, s.daysBasis)),
         h("td", null, numInput("use-" + s.key, state.use[s.key], s.label + ": number per year", (n) => { state.use[s.key] = n; })),
         h("td", null, h("span", { class: "unit" }, "per " + s.unit)),
         h("td", null, numInput("allowed-" + s.key, state.allowed[s.key], s.label + ": assumed allowed charge per " + s.unit, (n) => { state.allowed[s.key] = n; }, { money: true, decimal: true, max: 10000000 })),
@@ -257,7 +277,7 @@
     const rxBody = clear($("rx-body"));
     for (const r of A.RX) {
       rxBody.append(h("tr", null,
-        h("th", { scope: "row" }, h("span", { class: "svc" }, r.label), r.help ? h("span", { class: "help" }, r.help) : null),
+        h("th", { scope: "row" }, h("span", { class: "svc" }, r.label), r.help ? h("span", { class: "help" }, r.help) : null, basisNote(r.basis)),
         h("td", null, numInput("rx-" + r.key, state.rx[r.key], r.label + ": fills per year", (n) => { state.rx[r.key] = n; })),
         h("td", null, numInput("rxcost-" + r.key, state.rxCost[r.key], r.label + ": assumed cost per fill", (n) => { state.rxCost[r.key] = n; }, { money: true, decimal: true, max: 1000000 })),
       ));
@@ -652,6 +672,7 @@
       " · engine " + E.ENGINE_VERSION + " · assumptions " + A.ASSUMPTIONS_VERSION;
     $("sources").textContent = DATA.meta.sources.map((s) => s.file).join(", ");
     $("assumption-source").textContent = A.ASSUMPTIONS_SOURCE;
+    renderSources();
 
     $("ack").addEventListener("change", (e) => { state.acknowledged = e.target.checked; renderResults(); });
     bindCircumstances();
