@@ -135,6 +135,21 @@ test("presets scale by household except big events", () => {
   assert.equal(p.use.inpatientAdmission, 1);
 });
 
+test("presets split diagnostic tests into labs and X-rays (light 1+0, typical 3+1, heavy 10+2)", () => {
+  const n = (name) => { const u = A.presetFor(name, "Self").use; return [u.labs, u.xray || 0]; };
+  assert.deepEqual([n("light"), n("typical"), n("heavy")], [[1, 0], [3, 1], [10, 2]]);
+});
+
+test("lab and X-ray terms are priced separately (FEP Blue Focus: first 10 labs $0)", () => {
+  const plan = findPlan("13", "FEP Blue Focus");
+  const r = E.estimate(DATA, plan, Object.assign({ enrollmentType: "Self", rateCategory: "NP Active", frequency: "Biweekly",
+    use: { labs: 10, xray: 2 }, rx: {}, allowed: { labs: 33, xray: 318 }, days: {}, rxCost: {} }), CATALOG);
+  const line = (k) => r.lines.find((l) => l.service === k);
+  assert.equal(line("labs").memberCost, 0);
+  // 2 X-rays at $318 go toward the $1,000 deductible.
+  assert.equal(line("xray").memberCost, 636);
+});
+
 // ---------------------------------------------------------------- golden tests on real data
 const findPlan = (code, option) => DATA.plans.find((p) => p.planCode === code && p.optionName === option);
 
@@ -300,6 +315,13 @@ test("separate hospital deductible is paid once across services, then coinsuranc
   // Imaging $1,000: $500 hospital deductible + 20% of $500 = $600. Surgery facility 70% of $5,000 = $3,500: 20% = $700.
   const r = E.estimate(data, plan, withAllowed({ imaging: 1, outpatientSurgery: 1 }, { imaging: 1000, outpatientSurgery: 5000 }), CATALOG);
   assert.equal(r.medical, 1300);
+});
+
+test("0% coinsurance with a separate hospital deductible costs only the deductible (HealthPartners High maternity)", () => {
+  const stay = coins(0, { deductible: "waived", sepDeductible: { amount: 500, key: "hospital" } });
+  const { data, plan } = fixture({ services: { maternity: { facility: stay, professional: { raw: "Nothing", type: "nothing" } } } });
+  const r = E.estimate(data, plan, withAllowed({ maternity: 1 }, { maternity: 20000 }), CATALOG);
+  assert.equal(r.medical, 500);
 });
 
 test("household size used for limits matches the preset household factor", () => {

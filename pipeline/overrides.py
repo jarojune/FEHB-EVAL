@@ -62,6 +62,9 @@ TERM_FIELDS = {
     "sepDeductible": lambda v: v is None or (isinstance(v, dict) and set(v) == {"amount", "key"} and _num(v["amount"])
                                              and isinstance(v["key"], str) and v["key"]),
 }
+# Fields that feed more than one estimate service. An override may name one of them in "service";
+# without it, the override applies to all of them.
+SERVICES_BY_FIELD = {"Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)": ("labs", "xray")}
 REQUIRED = ("planId", "network", "field", "expect", "term", "citation", "reviewed", "note")
 FIELD_RX = re.compile(r"^Rx (preventive|generic|preferredBrand|nonPreferred|specialty)$")
 DATE_RX = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -80,14 +83,16 @@ def load(overrides_dir: str, year: int) -> tuple[list[dict], list[str]]:
     entries = doc.get("overrides", [])
     seen = set()
     for i, o in enumerate(entries):
-        where = f"override #{i + 1} ({o.get('planId')}, {o.get('network')}, {o.get('field')})"
+        where = f"override #{i + 1} ({o.get('planId')}, {o.get('network')}, {o.get('field')}" + (f" [{o['service']}]" if o.get("service") else "") + ")"
         missing = [k for k in REQUIRED if k not in o]
         if missing:
             errors.append(f"{where}: missing {', '.join(missing)}")
             continue
         if o["network"] not in ("in", "out"):
             errors.append(f"{where}: network must be 'in' or 'out'")
-        key = (o["planId"], o["network"], o["field"])
+        if "service" in o and o["service"] not in SERVICES_BY_FIELD.get(o["field"], ()):
+            errors.append(f"{where}: service must be one of {', '.join(SERVICES_BY_FIELD.get(o['field'], ())) or '(none: this field feeds one service)'}")
+        key = (o["planId"], o["network"], o["field"], o.get("service"))
         if key in seen:
             errors.append(f"{where}: duplicate override for this term")
         seen.add(key)
@@ -252,7 +257,7 @@ def apply_amount(fld: dict, o: dict, errors: list[str]) -> dict:
 
 
 def index(entries: list[dict]) -> dict:
-    return {(o["planId"], o["network"], o["field"]): o for o in entries}
+    return {(o["planId"], o["network"], o["field"], o.get("service")): o for o in entries}
 
 
 def apply(term: dict, o: dict, errors: list[str]) -> dict:
