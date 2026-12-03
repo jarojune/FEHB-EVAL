@@ -1,0 +1,652 @@
+/*
+ * FEHB cost comparator UI. Renders with DOM APIs and textContent only: source text is never
+ * inserted as HTML. No network requests; browser storage is used only after an explicit
+ * "Save on this device" click.
+ */
+(function () {
+  "use strict";
+  const E = window.FEHBEngine;
+  const A = window.FEHBAssumptions;
+  const DATA = JSON.parse(document.getElementById("fehb-data").textContent);
+  const CATALOG = { services: A.SERVICES, rx: A.RX };
+  const STORAGE_KEY = "fehb-comparator-scenario-v1";
+  const SCENARIO_VERSION = 1;
+  const MAX_IMPORT_BYTES = 100 * 1024;
+
+  const STATE_NAMES = {
+    AK: "Alaska", AL: "Alabama", AR: "Arkansas", AZ: "Arizona", CA: "California", CO: "Colorado", CT: "Connecticut",
+    DC: "District of Columbia", DE: "Delaware", FL: "Florida", GA: "Georgia", GU: "Guam", HI: "Hawaii", IA: "Iowa",
+    ID: "Idaho", IL: "Illinois", IN: "Indiana", KS: "Kansas", KY: "Kentucky", LA: "Louisiana", MA: "Massachusetts",
+    MD: "Maryland", ME: "Maine", MI: "Michigan", MN: "Minnesota", MO: "Missouri", MP: "Northern Mariana Islands",
+    MS: "Mississippi", MT: "Montana", NC: "North Carolina", ND: "North Dakota", NE: "Nebraska", NH: "New Hampshire",
+    NJ: "New Jersey", NM: "New Mexico", NV: "Nevada", NY: "New York", OH: "Ohio", OK: "Oklahoma", OR: "Oregon",
+    PA: "Pennsylvania", PR: "Puerto Rico", PW: "Palau", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota",
+    TN: "Tennessee", TX: "Texas", UT: "Utah", VA: "Virginia", VI: "U.S. Virgin Islands", VT: "Vermont",
+    WA: "Washington", WI: "Wisconsin", WV: "West Virginia", WY: "Wyoming", AS: "American Samoa",
+  };
+  const RATE_LABELS = {
+    "NP Active": "Active employee (non-Postal)",
+    "Annuitant": "Retiree (annuitant)",
+    "FDIC": "FDIC employee",
+    "Former Spouse Enrollee": "Former spouse enrollee",
+    "Temporary Continuation of Coverage (TCC)": "Temporary Continuation of Coverage (TCC)",
+  };
+  const FREQ_LABELS = { "Biweekly": "Every two weeks (biweekly)", "Every Four weeks": "Every four weeks", "Semi-Monthly": "Twice a month", "Monthly": "Monthly" };
+  const GROUP_LABELS = { higher: "Higher confidence", assumptions: "Relies on assumptions", insufficient: "Insufficient data to rank" };
+
+  // ------------------------------------------------------------------ helpers
+  const $ = (id) => document.getElementById(id);
+  function h(tag, attrs, ...children) {
+    const el = document.createElement(tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        if (v === null || v === undefined || v === false) continue;
+        if (k === "class") el.className = v;
+        else if (k === "text") el.textContent = v;
+        else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+        else el.setAttribute(k, v === true ? "" : String(v));
+      }
+    }
+    for (const c of children.flat()) {
+      if (c === null || c === undefined || c === false) continue;
+      el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    }
+    return el;
+  }
+  const money = (v) => (v === null || v === undefined ? "—" : v.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
+  const money2 = (v) => (v === null || v === undefined ? "—" : v.toLocaleString("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2 }));
+  const clear = (el) => { while (el.firstChild) el.removeChild(el.firstChild); return el; };
+  const announce = (msg) => { $("live").textContent = msg; };
+
+  // ------------------------------------------------------------------ state
+  const defaults = A.defaultAssumptions();
+  const state = {
+    location: { state: "", county: "", zip: "" },
+    enrollmentType: "Self",
+    rateCategory: "NP Active",
+    frequency: "Biweekly",
+    use: Object.fromEntries(A.SERVICES.map((s) => [s.key, 0])),
+    rx: Object.fromEntries(A.RX.map((r) => [r.key, 0])),
+    allowed: Object.assign({}, defaults.allowed),
+    days: Object.assign({}, defaults.days),
+    rxCost: Object.assign({}, defaults.rxCost),
+    acknowledged: false,
+    sort: { key: "total", dir: 1 },
+    filters: { network: "", optionType: "", hideInsufficient: false },
+    selected: new Set(),
+  };
+  let rows = [];
+
+  // ------------------------------------------------------------------ scenario (de)serialization
+  function scenario() {
+    return {
+      v: SCENARIO_VERSION,
+      planYear: DATA.meta.planYear,
+      location: Object.assign({}, state.location),
+      enrollmentType: state.enrollmentType,
+      rateCategory: state.rateCategory,
+      frequency: state.frequency,
+      use: Object.assign({}, state.use),
+      rx: Object.assign({}, state.rx),
+      allowed: Object.assign({}, state.allowed),
+      days: Object.assign({}, state.days),
+      rxCost: Object.assign({}, state.rxCost),
+    };
+  }
+
+  /** Strictly validate an imported scenario; throws with a readable message. */
+  function validateScenario(s) {
+    const fail = (m) => { throw new Error(m); };
+    const isObj = (o) => o && typeof o === "object" && !Array.isArray(o);
+    if (!isObj(s)) fail("Scenario must be a JSON object.");
+    const allowedTop = ["v", "planYear", "location", "enrollmentType", "rateCategory", "frequency", "use", "rx", "allowed", "days", "rxCost"];
+    for (const k of Object.keys(s)) if (!allowedTop.includes(k)) fail("Unexpected property: " + k);
+    if (s.v !== SCENARIO_VERSION) fail("Unsupported scenario version.");
+    if (s.planYear !== undefined && s.planYear !== DATA.meta.planYear) fail("Scenario is for plan year " + s.planYear + ", but this tool has " + DATA.meta.planYear + " data.");
+    const out = scenario();
+    if (s.location !== undefined) {
+      if (!isObj(s.location)) fail("location must be an object.");
+      for (const k of Object.keys(s.location)) if (!["state", "county", "zip"].includes(k)) fail("Unexpected location property: " + k);
+      const st = s.location.state || "";
+      if (st && !DATA.states[st]) fail("Unknown state code.");
+      const co = s.location.county || "";
+      if (co && co !== "other" && !(st && DATA.states[st].counties[co])) fail("Unknown county for that state.");
+      const zip = s.location.zip || "";
+      if (zip && !/^\d{5}$/.test(zip)) fail("ZIP code must be 5 digits.");
+      out.location = { state: st, county: co, zip };
+    }
+    if (s.enrollmentType !== undefined) {
+      if (!DATA.enrollmentTypes.includes(s.enrollmentType)) fail("Unknown enrollment type.");
+      out.enrollmentType = s.enrollmentType;
+    }
+    if (s.rateCategory !== undefined) {
+      if (!DATA.rateCategories.includes(s.rateCategory)) fail("Unknown rate category.");
+      out.rateCategory = s.rateCategory;
+    }
+    if (s.frequency !== undefined) {
+      if (!(DATA.frequencies[out.rateCategory] || []).includes(s.frequency)) fail("Premium frequency is not available for that rate category.");
+      out.frequency = s.frequency;
+    }
+    const numMap = (name, keys, max, integer) => {
+      if (s[name] === undefined) return;
+      if (!isObj(s[name])) fail(name + " must be an object.");
+      for (const [k, v] of Object.entries(s[name])) {
+        if (!keys.includes(k)) fail("Unexpected " + name + " entry: " + k);
+        if (typeof v !== "number" || !isFinite(v) || v < 0 || v > max || (integer && !Number.isInteger(v))) fail("Invalid value for " + name + "." + k);
+        out[name][k] = v;
+      }
+    };
+    const svcKeys = A.SERVICES.map((x) => x.key), rxKeys = A.RX.map((x) => x.key);
+    numMap("use", svcKeys, 1000, true);
+    numMap("rx", rxKeys, 1000, true);
+    numMap("allowed", svcKeys, 10000000, false);
+    numMap("days", svcKeys, 365, true);
+    numMap("rxCost", rxKeys, 1000000, false);
+    return out;
+  }
+
+  function applyScenario(s) {
+    Object.assign(state, {
+      location: s.location, enrollmentType: s.enrollmentType, rateCategory: s.rateCategory, frequency: s.frequency,
+      use: s.use, rx: s.rx, allowed: s.allowed, days: s.days, rxCost: s.rxCost,
+    });
+    renderCircumstances();
+    renderUse();
+    update();
+  }
+
+  function encodeHash() {
+    const json = JSON.stringify(scenario());
+    return "#s=" + btoa(unescape(encodeURIComponent(json))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  }
+  function decodeHash(hash) {
+    const m = /^#s=([A-Za-z0-9_-]+)$/.exec(hash);
+    if (!m || m[1].length > MAX_IMPORT_BYTES) return null;
+    const b64 = m[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(decodeURIComponent(escape(atob(b64))));
+  }
+
+  // ------------------------------------------------------------------ step 1: circumstances
+  function option(value, label, selected) {
+    return h("option", { value, selected: selected ? true : null }, label);
+  }
+
+  function renderCircumstances() {
+    const st = $("in-state");
+    clear(st).append(option("", "Choose a state or territory", !state.location.state));
+    Object.keys(DATA.states).sort((a, b) => (STATE_NAMES[a] || a).localeCompare(STATE_NAMES[b] || b))
+      .forEach((code) => st.append(option(code, (STATE_NAMES[code] || code) + " (" + code + ")", code === state.location.state)));
+
+    const co = $("in-county");
+    clear(co);
+    const counties = state.location.state ? DATA.states[state.location.state].counties : {};
+    co.disabled = !state.location.state;
+    co.append(option("", state.location.state ? "Choose a county" : "Choose a state first", !state.location.county));
+    for (const [fips, name] of Object.entries(counties)) co.append(option(fips, name, fips === state.location.county));
+    if (state.location.state) co.append(option("other", "My county isn't listed", state.location.county === "other"));
+
+    const needsZip = E.countyNeedsZip(DATA, state.location.state, state.location.county);
+    $("zip-field").hidden = !needsZip;
+    $("in-zip").value = state.location.zip || "";
+
+    const et = $("in-enrollment");
+    clear(et);
+    DATA.enrollmentTypes.forEach((t) => et.append(option(t, t, t === state.enrollmentType)));
+
+    const rc = $("in-rate");
+    clear(rc);
+    DATA.rateCategories.forEach((c) => rc.append(option(c, RATE_LABELS[c] || c, c === state.rateCategory)));
+
+    const fr = $("in-frequency");
+    clear(fr);
+    const freqs = DATA.frequencies[state.rateCategory] || [];
+    if (!freqs.includes(state.frequency)) state.frequency = freqs[0];
+    freqs.forEach((f) => fr.append(option(f, FREQ_LABELS[f] || f, f === state.frequency)));
+  }
+
+  function bindCircumstances() {
+    $("in-state").addEventListener("change", (e) => {
+      state.location = { state: e.target.value, county: "", zip: "" };
+      renderCircumstances();
+      update();
+    });
+    $("in-county").addEventListener("change", (e) => {
+      state.location.county = e.target.value;
+      state.location.zip = "";
+      renderCircumstances();
+      update();
+    });
+    $("in-zip").addEventListener("input", (e) => {
+      const v = e.target.value.replace(/\D/g, "").slice(0, 5);
+      if (v !== e.target.value) e.target.value = v;
+      state.location.zip = v.length === 5 ? v : "";
+      update();
+    });
+    $("in-enrollment").addEventListener("change", (e) => { state.enrollmentType = e.target.value; update(); });
+    $("in-rate").addEventListener("change", (e) => { state.rateCategory = e.target.value; renderCircumstances(); update(); });
+    $("in-frequency").addEventListener("change", (e) => { state.frequency = e.target.value; update(); });
+  }
+
+  // ------------------------------------------------------------------ step 2: healthcare use
+  function numInput(id, value, label, onChange, opts) {
+    const o = opts || {};
+    const inp = h("input", {
+      id, type: "number", inputmode: o.decimal ? "decimal" : "numeric", min: "0", max: String(o.max || 1000),
+      step: o.decimal ? "any" : "1", value: String(value), "aria-label": label, class: o.money ? "money" : "count",
+    });
+    inp.addEventListener("input", () => {
+      const n = Number(inp.value);
+      const ok = inp.value !== "" && isFinite(n) && n >= 0 && n <= (o.max || 1000) && (o.decimal || Number.isInteger(n));
+      inp.setAttribute("aria-invalid", ok ? "false" : "true");
+      if (ok) { onChange(n); update(); }
+    });
+    return inp;
+  }
+
+  function renderUse() {
+    const body = clear($("use-body"));
+    for (const s of A.SERVICES) {
+      body.append(h("tr", null,
+        h("th", { scope: "row" }, h("span", { class: "svc" }, s.label), s.help ? h("span", { class: "help" }, s.help) : null),
+        h("td", null, numInput("use-" + s.key, state.use[s.key], s.label + ": number per year", (n) => { state.use[s.key] = n; })),
+        h("td", null, h("span", { class: "unit" }, "per " + s.unit)),
+        h("td", null, numInput("allowed-" + s.key, state.allowed[s.key], s.label + ": assumed allowed charge per " + s.unit, (n) => { state.allowed[s.key] = n; }, { money: true, decimal: true, max: 10000000 })),
+        h("td", null, s.days ? numInput("days-" + s.key, state.days[s.key], s.label + ": days per " + s.unit, (n) => { state.days[s.key] = n; }, { max: 365 }) : h("span", { class: "muted" }, "—")),
+      ));
+    }
+    const rxBody = clear($("rx-body"));
+    for (const r of A.RX) {
+      rxBody.append(h("tr", null,
+        h("th", { scope: "row" }, h("span", { class: "svc" }, r.label), r.help ? h("span", { class: "help" }, r.help) : null),
+        h("td", null, numInput("rx-" + r.key, state.rx[r.key], r.label + ": fills per year", (n) => { state.rx[r.key] = n; })),
+        h("td", null, numInput("rxcost-" + r.key, state.rxCost[r.key], r.label + ": assumed cost per fill", (n) => { state.rxCost[r.key] = n; }, { money: true, decimal: true, max: 1000000 })),
+      ));
+    }
+  }
+
+  function loadPreset(name) {
+    if (name === "clear") {
+      A.SERVICES.forEach((s) => (state.use[s.key] = 0));
+      A.RX.forEach((r) => (state.rx[r.key] = 0));
+    } else {
+      const p = A.presetFor(name, state.enrollmentType);
+      state.use = p.use;
+      state.rx = p.rx;
+    }
+    renderUse();
+    update();
+    announce(name === "clear" ? "Scenario cleared" : A.PRESETS[name].label + " loaded");
+  }
+
+  function resetAssumptions() {
+    const d = A.defaultAssumptions();
+    state.allowed = d.allowed; state.days = d.days; state.rxCost = d.rxCost;
+    renderUse();
+    update();
+    announce("Default cost assumptions restored");
+  }
+
+  // ------------------------------------------------------------------ step 3: results
+  const COLUMNS = [
+    { key: "plan", label: "Plan and option", sort: (r) => r.plan.carrierName + " " + r.plan.optionName },
+    { key: "premium", label: "Annual premium", sort: (r) => r.result.premium.annual, num: true },
+    { key: "care", label: "Est. medical + drug cost", sort: (r) => r.result.medical + r.result.rx, num: true },
+    { key: "account", label: "Account credit", sort: (r) => r.result.hsaCredit + r.result.hraCredit, num: true },
+    { key: "total", label: "Net estimate", sort: (r) => r.result.total, num: true },
+    { key: "range", label: "If charges are ±50%", sort: (r) => r.rangeHigh - r.rangeLow, num: true },
+    { key: "light", label: "Light year", sort: (r) => r.presets.light, num: true },
+    { key: "heavy", label: "Heavy year", sort: (r) => r.presets.heavy, num: true },
+    { key: "worst", label: "Worst case", sort: (r) => (r.result.worstCase === null ? Infinity : r.result.worstCase), num: true },
+    { key: "confidence", label: "Confidence", sort: (r) => ({ higher: 0, assumptions: 1, insufficient: 2 })[r.result.group] * 1000 + r.result.unresolved.length },
+  ];
+
+  function inputs() {
+    return Object.assign(scenario(), { location: state.location });
+  }
+
+  function update() {
+    const loc = state.location;
+    const status = $("eligible-status");
+    if (!loc.state) {
+      rows = [];
+      status.textContent = "Choose a state or territory to see available plans.";
+      renderResults();
+      return;
+    }
+    rows = E.compare(DATA, inputs(), CATALOG, {
+      light: A.presetFor("light", state.enrollmentType),
+      heavy: A.presetFor("heavy", state.enrollmentType),
+    });
+    const yes = rows.filter((r) => r.availability.status === "yes").length;
+    const maybe = rows.length - yes;
+    status.textContent = yes + " plan option" + (yes === 1 ? "" : "s") + " available" +
+      (maybe ? ", plus " + maybe + " that may be available (enter a ZIP code to confirm)" : "") + ".";
+    for (const id of Array.from(state.selected)) if (!rows.some((r) => r.plan.id === id)) state.selected.delete(id);
+    renderResults();
+  }
+
+  function sortedRows() {
+    const col = COLUMNS.find((c) => c.key === state.sort.key) || COLUMNS[4];
+    const f = state.filters;
+    return rows
+      .filter((r) => (!f.network || r.plan.networkType === f.network) && (!f.optionType || r.plan.optionType === f.optionType) && (!f.hideInsufficient || r.result.group !== "insufficient"))
+      .sort((a, b) => {
+        const x = col.sort(a), y = col.sort(b);
+        const c = typeof x === "string" ? x.localeCompare(y) : x - y;
+        return c * state.sort.dir || a.result.total - b.result.total;
+      });
+  }
+
+  function renderResults() {
+    const wrap = clear($("results"));
+    $("results-actions").hidden = !rows.length || !state.acknowledged;
+    if (!state.acknowledged) {
+      wrap.append(h("p", { class: "callout" }, "Read and accept the notice at the top of the page to see results."));
+      return;
+    }
+    if (!state.location.state) return;
+    if (!rows.length) {
+      wrap.append(h("p", { class: "callout" }, "No plans are available for the selected location and enrollment. Check the county and ZIP code."));
+      return;
+    }
+    const list = sortedRows();
+    const table = h("table", { class: "results" },
+      h("caption", null, "Estimated " + DATA.meta.planYear + " annual cost, " + state.enrollmentType + ", " + (RATE_LABELS[state.rateCategory] || state.rateCategory) +
+        ". Showing " + list.length + " of " + rows.length + " plans. Lower is better."),
+    );
+    const headRow = h("tr", null, h("th", { scope: "col" }, h("span", { class: "sr-only" }, "Select for comparison")));
+    for (const c of COLUMNS) {
+      const active = state.sort.key === c.key;
+      headRow.append(h("th", { scope: "col", class: c.num ? "num" : null, "aria-sort": active ? (state.sort.dir > 0 ? "ascending" : "descending") : "none" },
+        h("button", { type: "button", class: "sort", onclick: () => {
+          state.sort = { key: c.key, dir: active ? -state.sort.dir : 1 };
+          renderResults();
+          announce("Sorted by " + c.label + (state.sort.dir > 0 ? ", ascending" : ", descending"));
+        } }, c.label, h("span", { "aria-hidden": "true", class: "arrow" }, active ? (state.sort.dir > 0 ? " ▲" : " ▼") : ""))));
+    }
+    table.append(h("thead", null, headRow));
+    const tbody = h("tbody");
+    for (const r of list) {
+      const res = r.result;
+      const cb = h("input", { type: "checkbox", "aria-label": "Compare " + r.plan.carrierName + " " + r.plan.optionName, checked: state.selected.has(r.plan.id) ? true : null });
+      cb.addEventListener("change", () => {
+        if (cb.checked) state.selected.add(r.plan.id); else state.selected.delete(r.plan.id);
+        renderCompare();
+      });
+      const name = h("button", { type: "button", class: "linklike", onclick: () => openDetail(r) }, r.plan.carrierName + " — " + r.plan.optionName);
+      const tags = h("span", { class: "tags" },
+        h("span", { class: "tag" }, r.plan.networkType),
+        h("span", { class: "tag" }, r.plan.optionType),
+        r.availability.status === "maybe" ? h("span", { class: "tag warn" }, "May be available") : null,
+        res.flags.balanceBilling ? h("span", { class: "tag" }, "Balance billing possible") : null);
+      tbody.append(h("tr", { class: "grp-" + res.group },
+        h("td", null, cb),
+        h("th", { scope: "row" }, name, h("span", { class: "code" }, "Enrollment code " + res.premium.enrollmentCode), tags),
+        h("td", { class: "num" }, money(res.premium.annual), h("span", { class: "sub" }, money2(res.premium.perPeriod) + " × " + res.premium.periods)),
+        h("td", { class: "num" }, money(res.medical + res.rx)),
+        h("td", { class: "num" }, res.hsaCredit ? "−" + money(res.hsaCredit) + " HSA" : res.hraCredit ? "−" + money(res.hraCredit) + " HRA" : "—"),
+        h("td", { class: "num strong" }, money(res.total), h("span", { class: "sub" }, "Rank #" + r.rank)),
+        h("td", { class: "num" }, money(r.rangeLow) + " – " + money(r.rangeHigh), h("span", { class: "sub" }, r.rankMin === r.rankMax ? "Rank steady" : "Rank #" + r.rankMin + "–#" + r.rankMax)),
+        h("td", { class: "num" }, money(r.presets.light)),
+        h("td", { class: "num" }, money(r.presets.heavy)),
+        h("td", { class: "num" }, res.worstCase === null ? "Not bounded by available data" : money(res.worstCase)),
+        h("td", null, h("span", { class: "conf conf-" + res.group }, GROUP_LABELS[res.group]),
+          res.unresolved.length ? h("span", { class: "sub" }, res.unresolved.length + " unresolved") : null,
+          res.lowConfidence.length ? h("span", { class: "sub" }, res.lowConfidence.length + " low-confidence") : null),
+      ));
+    }
+    table.append(tbody);
+    wrap.append(h("div", { class: "table-scroll", tabindex: "0", role: "region", "aria-label": "Results table" }, table));
+    renderCompare();
+  }
+
+  // ------------------------------------------------------------------ breakdown / detail
+  function breakdownTable(r) {
+    const res = r.result;
+    const t = h("table", { class: "breakdown" },
+      h("thead", null, h("tr", null,
+        h("th", { scope: "col" }, "Item"), h("th", { scope: "col" }, "Benefit (source text)"), h("th", { scope: "col", class: "num" }, "Units"),
+        h("th", { scope: "col", class: "num" }, "Allowed each"), h("th", { scope: "col", class: "num" }, "To deductible"), h("th", { scope: "col", class: "num" }, "You pay"))));
+    const tb = h("tbody");
+    tb.append(h("tr", null, h("th", { scope: "row" }, "Premium"), h("td", null, money2(res.premium.perPeriod) + " per period × " + res.premium.periods + " periods"), h("td"), h("td"), h("td"), h("td", { class: "num" }, money2(res.premium.annual))));
+    for (const l of res.lines) {
+      tb.append(h("tr", { class: l.status !== "ok" ? "line-" + l.status : null },
+        h("th", { scope: "row" }, l.label, l.component && !["visit", "test", "scan", "item"].includes(l.component) ? h("span", { class: "sub" }, l.component) : null),
+        h("td", null, l.raw || "—", l.details ? h("span", { class: "sub" }, l.details) : null,
+          l.basis && l.basis !== "source" ? h("span", { class: "sub assume" }, l.basis) : null,
+          ...l.notes.map((n) => h("span", { class: "sub note" }, n))),
+        h("td", { class: "num" }, String(l.units)),
+        h("td", { class: "num" }, money2(l.allowedPerUnit)),
+        h("td", { class: "num" }, l.towardDeductible ? money2(l.towardDeductible) : "—"),
+        h("td", { class: "num" }, l.status === "unresolved" ? "Not calculated" : money2(l.memberCost))));
+    }
+    if (res.hsaCredit) tb.append(h("tr", null, h("th", { scope: "row" }, "HSA contribution"), h("td", null, "Plan deposit into your Health Savings Account (yours to keep)"), h("td"), h("td"), h("td"), h("td", { class: "num" }, "−" + money2(res.hsaCredit))));
+    if (res.hraCredit) tb.append(h("tr", null, h("th", { scope: "row" }, "HRA credit"), h("td", null, "Health Reimbursement Arrangement, limited to your modeled costs"), h("td"), h("td"), h("td"), h("td", { class: "num" }, "−" + money2(res.hraCredit))));
+    t.append(tb, h("tfoot", null, h("tr", null, h("th", { scope: "row", colspan: "5" }, "Net estimated annual cost"), h("td", { class: "num strong" }, money2(res.total)))));
+    return t;
+  }
+
+  function openDetail(r) {
+    const p = r.plan, res = r.result;
+    const fin = p.benefits.in.financial[state.enrollmentType];
+    const dlg = $("detail");
+    const body = clear($("detail-body"));
+    $("detail-title").textContent = p.carrierName + " — " + p.optionName;
+    const fmtField = (f) => (f.status === "amount" ? money2(f.value) : f.status === "na" ? "Not applicable" : f.status === "missing" ? "Not listed" : f.raw);
+    body.append(
+      h("p", { class: "muted" }, [p.planName, "Plan code " + p.planCode, "Enrollment code " + res.premium.enrollmentCode, p.brochureNumber ? "Brochure " + p.brochureNumber : null, p.networkType, p.optionType].filter(Boolean).join(" · ")),
+      h("p", null, r.availability.reason),
+      h("h3", null, "Cost breakdown"),
+      h("div", { class: "table-scroll" }, breakdownTable(r)),
+      h("h3", null, "Deductible, limits and account (" + state.enrollmentType + ", in-network)"),
+      h("dl", { class: "facts" },
+        h("dt", null, "Deductible"), h("dd", null, fmtField(fin.deductible)),
+        h("dt", null, "Out-of-pocket maximum"), h("dd", null, fmtField(fin.oopMax)),
+        h("dt", null, "Prescription out-of-pocket maximum"), h("dd", null, fmtField(fin.rxOopMax) + " — treated as " + fin.rxOopMode + (fin.rxOopDetails ? " (" + fin.rxOopDetails + ")" : "")),
+        h("dt", null, "Account"), h("dd", null, p.benefits.in.accountType ? p.benefits.in.accountType + ": " + fmtField(fin.accountAmount) : "None"),
+        h("dt", null, "Worst case (premium + limits − account)"), h("dd", null, res.worstCase === null ? "Not bounded by available data" : money2(res.worstCase))),
+    );
+    const listSection = (title, items, cls) => items.length ? [h("h3", null, title), h("ul", { class: cls }, items.map((x) => h("li", null, x)))] : [];
+    body.append(...listSection("Unresolved terms (not included in the total)", res.unresolved, "warn-list"));
+    body.append(...listSection("Low-confidence terms", res.lowConfidence, "warn-list"));
+    body.append(...listSection("Assumptions used", res.assumptions, ""));
+    if (res.flags.notCovered.length) body.append(...listSection("Treated as not covered in-network", res.flags.notCovered, ""));
+
+    // Benefit language, in- and out-of-network
+    const bt = h("table", { class: "breakdown" }, h("thead", null, h("tr", null, h("th", { scope: "col" }, "Service"), h("th", { scope: "col" }, "In-network"), h("th", { scope: "col" }, "Out-of-network"))));
+    const tb = h("tbody");
+    const cell = (ref) => {
+      const t = E.term(DATA, ref);
+      return t ? h("td", null, t.raw || "—", t.details ? h("span", { class: "sub" }, t.details) : null) : h("td", null, "—");
+    };
+    for (const s of A.SERVICES) {
+      const ci = p.benefits.in.services[s.key] || {}, co = p.benefits.out.services[s.key] || {};
+      for (const ck of Object.keys(ci)) tb.append(h("tr", null, h("th", { scope: "row" }, s.label + (Object.keys(ci).length > 1 ? " (" + ck + ")" : "")), cell(ci[ck]), cell(co[ck])));
+    }
+    for (const rx of A.RX) {
+      const ei = p.benefits.in.rx[rx.key], eo = p.benefits.out.rx[rx.key];
+      tb.append(h("tr", null, h("th", { scope: "row" }, rx.label), ei ? cell(ei.term) : h("td", null, "No tier in this category"), eo ? cell(eo.term) : h("td", null, "—")));
+    }
+    bt.append(tb);
+    body.append(h("h3", null, "Benefit language from the source data"), h("div", { class: "table-scroll" }, bt));
+    body.append(h("p", { class: "muted" }, "Drug tiers as listed: " + p.benefits.in.rxTiers.filter(Boolean).join(" | ") + ". Mail-order pharmacy: " + (p.benefits.in.mailOrder || "not listed") + "."));
+
+    const info = Object.entries(p.benefits.in.info || {});
+    if (info.length) {
+      const dl = h("dl", { class: "facts" });
+      for (const [k, [v, d]] of info) dl.append(h("dt", null, k), h("dd", null, v + (d ? " — " + d : "")));
+      body.append(h("h3", null, "Other coverage (information only, not in the estimate)"), dl);
+    }
+    const links = [["Carrier website", p.links.carrier], ["Summary of Benefits and Coverage", p.links.sbc], ["Provider directory", p.links.providerDirectory], ["Drug formulary", p.links.formulary]].filter(([, u]) => /^https?:\/\//i.test(u || ""));
+    body.append(h("h3", null, "References (need internet access)"),
+      h("ul", null, links.map(([l, u]) => h("li", null, l + ": ", h("a", { href: u, rel: "noopener noreferrer", target: "_blank" }, u))),
+        p.phone ? h("li", null, "Phone: " + p.phone) : null));
+    dlg.showModal();
+  }
+
+  // ------------------------------------------------------------------ side-by-side
+  function renderCompare() {
+    const wrap = clear($("compare"));
+    const sel = rows.filter((r) => state.selected.has(r.plan.id));
+    $("compare-section").hidden = sel.length < 2;
+    if (sel.length < 2) return;
+    const fields = [
+      ["Annual premium", (r) => money(r.result.premium.annual)],
+      ["Deductible", (r) => money(r.result.deductible)],
+      ["Out-of-pocket maximum", (r) => r.result.oopMax === null ? "None listed" : money(r.result.oopMax)],
+      ["Est. medical cost", (r) => money(r.result.medical)],
+      ["Est. drug cost", (r) => money(r.result.rx)],
+      ["Account credit", (r) => money(r.result.hsaCredit + r.result.hraCredit)],
+      ["Net estimate", (r) => money(r.result.total)],
+      ["If charges are ±50%", (r) => money(r.rangeLow) + " – " + money(r.rangeHigh)],
+      ["Light year", (r) => money(r.presets.light)],
+      ["Heavy year", (r) => money(r.presets.heavy)],
+      ["Worst case", (r) => r.result.worstCase === null ? "Not bounded" : money(r.result.worstCase)],
+      ["Confidence", (r) => GROUP_LABELS[r.result.group]],
+    ];
+    const t = h("table", { class: "compare" },
+      h("caption", null, "Side-by-side comparison of " + sel.length + " plans"),
+      h("thead", null, h("tr", null, h("td"), ...sel.map((r) => h("th", { scope: "col" }, r.plan.carrierName + " — " + r.plan.optionName)))),
+      h("tbody", null, fields.map(([label, fn]) => h("tr", null, h("th", { scope: "row" }, label), ...sel.map((r) => h("td", { class: "num" }, fn(r)))))));
+    wrap.append(h("div", { class: "table-scroll" }, t));
+  }
+
+  // ------------------------------------------------------------------ export / import / storage
+  function download(name, type, text) {
+    try {
+      const url = URL.createObjectURL(new Blob([text], { type }));
+      const a = h("a", { href: url, download: name });
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      announce("Downloaded " + name);
+    } catch (e) {
+      alert("Export failed: " + e.message);
+    }
+  }
+
+  function csvCell(v) {
+    let s = v === null || v === undefined ? "" : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // guard against spreadsheet formula injection
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  function exportCsv() {
+    const head = ["Carrier", "Option", "Enrollment code", "Network type", "Option type", "Availability", "Annual premium", "Medical", "Drugs", "HSA credit", "HRA credit", "Net estimate", "Range low (-50%)", "Range high (+50%)", "Light year", "Heavy year", "Worst case", "Confidence", "Unresolved terms", "Low-confidence terms"];
+    const lines = [head.map(csvCell).join(",")];
+    for (const r of sortedRows()) {
+      const s = r.result;
+      lines.push([r.plan.carrierName, r.plan.optionName, s.premium.enrollmentCode, r.plan.networkType, r.plan.optionType, r.availability.status, s.premium.annual, s.medical, s.rx, s.hsaCredit, s.hraCredit, s.total, r.rangeLow, r.rangeHigh, r.presets.light, r.presets.heavy, s.worstCase === null ? "Not bounded" : s.worstCase, GROUP_LABELS[s.group], s.unresolved.length, s.lowConfidence.length].map(csvCell).join(","));
+    }
+    download("fehb-" + DATA.meta.planYear + "-comparison.csv", "text/csv", lines.join("\r\n"));
+  }
+
+  function exportJson() {
+    const out = {
+      generatedBy: "FEHB cost comparator", data: DATA.meta, engineVersion: E.ENGINE_VERSION, assumptionsVersion: A.ASSUMPTIONS_VERSION,
+      scenario: scenario(),
+      results: sortedRows().map((r) => ({ planId: r.plan.id, carrier: r.plan.carrierName, option: r.plan.optionName, availability: r.availability, rangeLow: r.rangeLow, rangeHigh: r.rangeHigh, presets: r.presets, result: r.result })),
+    };
+    download("fehb-" + DATA.meta.planYear + "-scenario-and-results.json", "application/json", JSON.stringify(out, null, 2));
+  }
+
+  function importFile(file) {
+    if (!file) return;
+    if (file.size > MAX_IMPORT_BYTES) { alert("That file is too large to be a saved scenario."); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        applyScenario(validateScenario(parsed.scenario && !parsed.v ? parsed.scenario : parsed));
+        announce("Scenario imported");
+      } catch (e) {
+        alert("Could not import scenario: " + e.message);
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function storage() {
+    try { return window.localStorage; } catch (e) { return null; }
+  }
+  function saveLocal() {
+    const s = storage();
+    try {
+      if (!s) throw new Error("Browser storage is not available");
+      s.setItem(STORAGE_KEY, JSON.stringify(scenario()));
+      announce("Scenario saved on this device");
+      $("btn-load-local").disabled = false;
+    } catch (e) { alert("Could not save: " + e.message); }
+  }
+  function loadLocal() {
+    const s = storage();
+    try {
+      const raw = s && s.getItem(STORAGE_KEY);
+      if (!raw) { alert("No saved scenario on this device."); return; }
+      applyScenario(validateScenario(JSON.parse(raw)));
+      announce("Saved scenario loaded");
+    } catch (e) { alert("Could not load the saved scenario: " + e.message); }
+  }
+  function clearLocal() {
+    const s = storage();
+    try { if (s) s.removeItem(STORAGE_KEY); } catch (e) { /* ignore */ }
+    $("btn-load-local").disabled = true;
+    announce("Locally saved data cleared");
+  }
+
+  async function copyLink() {
+    const hash = encodeHash();
+    history.replaceState(null, "", hash);
+    const url = location.href;
+    try {
+      await navigator.clipboard.writeText(url);
+      announce("Link copied. The scenario is stored in the link itself, not on a server.");
+    } catch (e) {
+      prompt("Copy this link:", url);
+    }
+  }
+
+  // ------------------------------------------------------------------ init
+  function init() {
+    $("data-version").textContent = DATA.meta.planYear + " FEHB data · built " + DATA.meta.buildDate + " · validation " + DATA.meta.validation.status +
+      " · engine " + E.ENGINE_VERSION + " · assumptions " + A.ASSUMPTIONS_VERSION;
+    $("sources").textContent = DATA.meta.sources.map((s) => s.file).join(", ");
+    $("assumption-source").textContent = A.ASSUMPTIONS_SOURCE;
+
+    $("ack").addEventListener("change", (e) => { state.acknowledged = e.target.checked; renderResults(); });
+    bindCircumstances();
+    document.querySelectorAll("[data-preset]").forEach((b) => b.addEventListener("click", () => loadPreset(b.getAttribute("data-preset"))));
+    $("btn-reset-assumptions").addEventListener("click", resetAssumptions);
+    $("btn-csv").addEventListener("click", exportCsv);
+    $("btn-json").addEventListener("click", exportJson);
+    $("btn-print").addEventListener("click", () => window.print());
+    $("btn-link").addEventListener("click", copyLink);
+    $("btn-import").addEventListener("click", () => $("file-import").click());
+    $("file-import").addEventListener("change", (e) => { importFile(e.target.files[0]); e.target.value = ""; });
+    $("btn-save-local").addEventListener("click", saveLocal);
+    $("btn-load-local").addEventListener("click", loadLocal);
+    $("btn-clear-local").addEventListener("click", clearLocal);
+    $("detail-close").addEventListener("click", () => $("detail").close());
+    $("f-network").addEventListener("change", (e) => { state.filters.network = e.target.value; renderResults(); });
+    $("f-type").addEventListener("change", (e) => { state.filters.optionType = e.target.value; renderResults(); });
+    $("f-insufficient").addEventListener("change", (e) => { state.filters.hideInsufficient = e.target.checked; renderResults(); });
+    const nets = Array.from(new Set(DATA.plans.map((p) => p.networkType))).sort();
+    nets.forEach((n) => $("f-network").append(option(n, n)));
+    Array.from(new Set(DATA.plans.map((p) => p.optionType))).sort().forEach((n) => $("f-type").append(option(n, n)));
+    try { $("btn-load-local").disabled = !(storage() && storage().getItem(STORAGE_KEY)); } catch (e) { $("btn-load-local").disabled = true; }
+
+    renderCircumstances();
+    renderUse();
+    let fromHash = null;
+    try { fromHash = location.hash ? decodeHash(location.hash) : null; } catch (e) { fromHash = null; }
+    if (fromHash) {
+      try { applyScenario(validateScenario(fromHash)); announce("Scenario loaded from link"); }
+      catch (e) { alert("The scenario in this link could not be used: " + e.message); loadPreset("typical"); }
+    } else {
+      loadPreset("typical");
+    }
+  }
+
+  init();
+})();

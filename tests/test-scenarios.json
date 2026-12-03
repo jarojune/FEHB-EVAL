@@ -1,0 +1,18 @@
+{
+  "description": "Golden scenarios. Premium values were read directly from the source workbooks with pandas, independently of the build pipeline.",
+  "premiums": [
+    {"planCode": "T7", "option": "Prosper", "enrollmentType": "Self & Family", "rateCategory": "NP Active", "frequency": "Biweekly", "enrollmentCode": "T72", "perPeriod": 168.13, "annual": 4371.38},
+    {"planCode": "10", "option": "Standard Option", "enrollmentType": "Self & Family", "rateCategory": "NP Active", "frequency": "Monthly", "enrollmentCode": "105", "perPeriod": 1076.61, "annual": 12919.32},
+    {"planCode": "34", "option": "HDHP", "enrollmentType": "Self", "rateCategory": "Annuitant", "frequency": "Monthly", "enrollmentCode": "341", "perPeriod": 176.84, "annual": 2122.08},
+    {"planCode": "EP", "option": "Aetna HealthFund CDHP", "enrollmentType": "Self Plus One", "rateCategory": "Temporary Continuation of Coverage (TCC)", "frequency": "Semi-Monthly", "enrollmentCode": "EP3", "perPeriod": 1922.34, "annual": 46136.16}
+  ],
+  "availability": [
+    {"location": {"state": "VA", "county": "51059", "zip": ""}, "planCode": "10", "option": "Standard Option", "status": "yes", "why": "nationwide"},
+    {"location": {"state": "VA", "county": "51059", "zip": ""}, "planCode": "2G", "option": "Standard Option", "status": "yes", "why": "countywide row takes precedence over partial row"},
+    {"location": {"state": "VA", "county": "51059", "zip": ""}, "planCode": "B6", "option": "HDHP", "status": "maybe", "why": "partial county, no ZIP"},
+    {"location": {"state": "CA", "county": "06029", "zip": "93203"}, "planCode": "2X", "option": "High Option", "status": "yes", "why": "ZIP in partial-county list; FIPS 6029 zero-padded"},
+    {"location": {"state": "CA", "county": "06029", "zip": "90001"}, "planCode": "2X", "option": "High Option", "status": "no", "why": "ZIP not in list"},
+    {"location": {"state": "VA", "county": "other", "zip": ""}, "planCode": "T7", "option": "Prosper", "status": "no", "why": "county-limited plan, county not listed"}
+  ],
+  "counts": {"planOptions": 118, "nationwidePlans": 17, "fairfaxAvailableNoZip": 33, "fairfaxMaybeNoZip": 2}
+}

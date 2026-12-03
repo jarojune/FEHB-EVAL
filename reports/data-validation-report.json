@@ -1,0 +1,39 @@
+{
+  "planYear": 2027,
+  "status": "pass",
+  "counts": {
+    "planKeyRows": 354,
+    "rateRows": 6018,
+    "serviceAreaRows": 9822,
+    "benefitRows": 236,
+    "planOptions": 118,
+    "planCodes": 82,
+    "rxTierLabels": {
+      "$0 preventive drugs and vaccines": 236,
+      "Preferred Generic": 132,
+      "Preferred Brand": 236,
+      "Non-Preferred Drugs": 120,
+      "Preferred Specialty Tier": 188,
+      "Specialty Tier": 150,
+      "Generic": 144,
+      "Non-Preferred Brand": 134,
+      "Injectable Drugs": 10
+    },
+    "fipsZeroPadded": 1151,
+    "partialCountyRows": 148,
+    "countyConflicts": 2
+  },
+  "errors": [],
+  "warnings": [
+    "KX::hdhpoption Self: account contribution $42.43 is unusually low; verify against brochure",
+    "KX::hdhpoption Self Plus One: account contribution $102.45 is unusually low; verify against brochure",
+    "KX::hdhpoption Self & Family: account contribution $113.77 is unusually low; verify against brochure",
+    "2G::standardoption: county 51059 listed as both countywide and partial; countywide takes precedence",
+    "FL::prosper: county 06059 listed as both countywide and partial; countywide takes precedence"
+  ],
+  "parserExceptionCount": 533,
+  "parserExceptionsByConfidence": {
+    "low": 529,
+    "unresolved": 4
+  }
+}
