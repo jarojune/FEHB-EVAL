@@ -35,7 +35,7 @@ except ImportError:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCHEMA_VERSION = "1.0.0"
-METHODOLOGY_VERSION = "1.2.0"
+METHODOLOGY_VERSION = "1.3.0"
 
 ENROLLMENT_TYPES = ["Self", "Self Plus One", "Self & Family"]
 FREQUENCY_PERIODS = {"Biweekly": 26, "Every Four weeks": 13, "Semi-Monthly": 24, "Monthly": 12}
@@ -426,6 +426,7 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
                     exception_rows.append({"planId": pid, "network": side, "field": col, "raw": term["raw"],
                                            "details": term["details"], "confidence": term["confidence"],
                                            "notes": " | ".join(term["notes"])})
+        finalize_visit_rules(b["services"])
         # Rx
         tiers = [parse_rx_tier(r.get(f"Tier {i}")) for i in range(7)]
         for t in tiers:
@@ -583,7 +584,43 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
 
 TERM_DEFAULTS = {"amount": None, "rate": None, "perDay": False, "capPerAdmission": None, "minPerUnit": None,
                  "maxPerUnit": None, "deductible": "unspecified", "balanceBilling": False, "confidence": "high",
-                 "notes": [], "details": "", "override": None}
+                 "notes": [], "details": "", "override": None, "limit": None, "after": None, "plusCopay": None,
+                 "sepDeductible": None}
+
+THERAPIES = ("physicalTherapy", "occupationalTherapy", "speechTherapy")
+OFFICE_VISITS = ("primaryCare", "specialist", "urgentCare", "mentalHealthVisit")
+
+
+def finalize_visit_rules(services: dict) -> None:
+    """Turn parsed visit limits and thresholds into engine form, deciding which services share a count.
+
+    - A therapy limit described as combined is shared by the therapies it names (all three if it names none).
+    - A visit threshold ("first 5 free", "11th and subsequent visits") worded identically for two or more
+      office-visit services is shared by them, as the brochures for those plans describe.
+    - Preventive care keeps its own cost share; a threshold listed for it is ignored.
+    """
+    for skey, comps in services.items():
+        for t in comps.values():
+            lim = t.get("limit")
+            if lim and "mentions" in lim:
+                group = None
+                if skey in THERAPIES and lim["combined"]:
+                    members = set(lim["mentions"]) | {skey} if lim["mentions"] else set(THERAPIES)
+                    if len(members) > 1:
+                        group = "+".join(sorted(members))
+                t["limit"] = {"units": lim["units"], "group": group}
+            if skey == "preventive" and t.get("after"):
+                t["after"] = None
+                t["notes"].append("A visit threshold is listed, but preventive care is modeled at its stated cost share")
+    shared: dict[str, list] = {}
+    for skey in OFFICE_VISITS:
+        for t in services.get(skey, {}).values():
+            if t.get("after"):
+                shared.setdefault(json.dumps(t["after"], sort_keys=True) + "|" + t["details"].lower(), []).append(t)
+    for i, (_k, terms) in enumerate(sorted(shared.items())):
+        group = f"office{i + 1}" if len(terms) > 1 else None
+        for t in terms:
+            t["after"] = {**t["after"], "group": group}
 
 
 def compact(o, table: list, index: dict):

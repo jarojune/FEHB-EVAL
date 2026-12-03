@@ -25,6 +25,22 @@ def _num(v, lo=0.0, hi=None):
     return isinstance(v, (int, float)) and not isinstance(v, bool) and v >= lo and (hi is None or v <= hi)
 
 
+def _int(v, lo=1):
+    return isinstance(v, int) and not isinstance(v, bool) and v >= lo
+
+
+def _group(v):
+    return v is None or (isinstance(v, str) and v.strip() != "")
+
+
+def _after_term(v):
+    return (isinstance(v, dict) and v.get("type") in ("copay", "coinsurance", "nothing")
+            and set(v) <= {"type", "amount", "rate", "deductible"}
+            and (v["type"] != "copay" or _num(v.get("amount")))
+            and (v["type"] != "coinsurance" or _num(v.get("rate"), 0, 1))
+            and v.get("deductible", "unspecified") in DEDUCTIBLE)
+
+
 TERM_FIELDS = {
     "type": lambda v: v in TERM_TYPES,
     "amount": lambda v: v is None or _num(v),
@@ -34,6 +50,17 @@ TERM_FIELDS = {
     "minPerUnit": lambda v: v is None or _num(v),
     "maxPerUnit": lambda v: v is None or _num(v),
     "deductible": lambda v: v in DEDUCTIBLE,
+    # Visit limit: units beyond `units` per person are not covered; `group` shares the count across services.
+    "limit": lambda v: v is None or (isinstance(v, dict) and set(v) <= {"units", "group"} and _int(v.get("units"))
+                                     and _group(v.get("group"))),
+    # Threshold: after the first `units` per person, `term` applies instead.
+    "after": lambda v: v is None or (isinstance(v, dict) and set(v) <= {"units", "term", "group"} and _int(v.get("units"), 0)
+                                     and _after_term(v.get("term")) and _group(v.get("group"))),
+    "plusCopay": lambda v: v is None or (isinstance(v, dict) and set(v) <= {"amount", "perDay", "capPerAdmission"}
+                                         and _num(v.get("amount")) and isinstance(v.get("perDay", False), bool)
+                                         and (v.get("capPerAdmission") is None or _num(v.get("capPerAdmission")))),
+    "sepDeductible": lambda v: v is None or (isinstance(v, dict) and set(v) == {"amount", "key"} and _num(v["amount"])
+                                             and isinstance(v["key"], str) and v["key"]),
 }
 REQUIRED = ("planId", "network", "field", "expect", "term", "citation", "reviewed", "note")
 FIELD_RX = re.compile(r"^Rx (preventive|generic|preferredBrand|nonPreferred|specialty)$")
@@ -109,7 +136,8 @@ def apply(term: dict, o: dict, errors: list[str]) -> dict:
     out = dict(term)
     # Reset the calculable fields, then apply the reviewed values.
     out.update({"amount": None, "rate": None, "perDay": False, "capPerAdmission": None, "minPerUnit": None,
-                "maxPerUnit": None, "deductible": "unspecified"})
+                "maxPerUnit": None, "deductible": "unspecified", "limit": None, "after": None, "plusCopay": None,
+                "sepDeductible": None})
     out.update(o["term"])
     c = o["citation"]
     cite = c["document"] + ", page " + str(c["page"])

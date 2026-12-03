@@ -10,13 +10,18 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const ENGINE_VERSION = "1.1.0";
+  const ENGINE_VERSION = "1.2.0";
 
   // Must match TERM_DEFAULTS in pipeline/build_data.py.
   const TERM_DEFAULTS = {
     amount: null, rate: null, perDay: false, capPerAdmission: null, minPerUnit: null, maxPerUnit: null,
     deductible: "unspecified", balanceBilling: false, confidence: "high", notes: [], details: "", override: null,
+    limit: null, after: null, plusCopay: null, sepDeductible: null,
   };
+
+  // People assumed to share a household's use when applying per-person visit limits and thresholds.
+  // Must match HOUSEHOLD_FACTOR in src/assumptions.js (the presets scale use by the same numbers).
+  const PEOPLE_FOR_LIMITS = { "Self": 1, "Self Plus One": 2, "Self & Family": 3 };
 
   // Facility/professional split of a service's allowed charge. Must match SERVICE_COLUMNS in build_data.py.
   const COMPONENT_SHARES = {
@@ -147,6 +152,9 @@
     if (fin.rxOopConfidence === "low")
       result.lowConfidence.push("Prescription out-of-pocket maximum treated as " + fin.rxOopMode + " from source text: " + (fin.rxOopDetails || fin.rxOopMax.raw));
     let medOopUsed = 0, rxOopUsed = 0;
+    const people = inputs.people || PEOPLE_FOR_LIMITS[inputs.enrollmentType] || 1;
+    const limitUsed = {}, thresholdUsed = {}, sepDedRemaining = {};
+    let visitRulesApplied = false;
 
     const applyOop = (cost, isRx) => {
       if (isRx && fin.rxOopMode === "separate") {
@@ -185,43 +193,100 @@
 
       const rule = deductibleRule(t, plan.optionType, key, isRx);
       line.basis = rule.basis;
-      if (rule.basis !== "source" && dedRemaining > 0 && t.type !== "nothing" && t.type !== "all") {
-        if (!result.assumptions.includes(rule.basis)) result.assumptions.push(rule.basis);
-      }
+      const noteRule = (r) => {
+        if (r.basis !== "source" && dedRemaining > 0 && !result.assumptions.includes(r.basis)) result.assumptions.push(r.basis);
+      };
+      if (t.type !== "nothing" && t.type !== "all") noteRule(rule);
+      const afterTerm = t.after ? Object.assign({}, TERM_DEFAULTS, t.after.term) : null;
+      const afterRule = afterTerm ? deductibleRule(afterTerm, plan.optionType, key, isRx) : null;
+      let overLimit = 0, afterUnits = 0;
 
       for (let i = 0; i < units; i++) {
         const charge = chargePerUnit;
+        // Visit limit: units beyond the limit (per person, shared across services in a group) are not covered.
+        if (t.limit) {
+          const g = t.limit.group || key;
+          const used = limitUsed[g] || 0;
+          if (used >= t.limit.units * people) {
+            overLimit++;
+            line.memberCost += charge;
+            continue;
+          }
+          limitUsed[g] = used + 1;
+        }
+        // Visit threshold: after the first N units (per person, possibly shared) a different cost share applies.
+        let eff = t, effRule = rule;
+        if (t.after) {
+          const g = "after:" + (t.after.group || key);
+          const n = thresholdUsed[g] || 0;
+          thresholdUsed[g] = n + 1;
+          if (n >= t.after.units * people) {
+            eff = afterTerm; effRule = afterRule; afterUnits++;
+            noteRule(afterRule);
+          }
+        }
         let cost = 0;
-        if (t.type === "nothing") {
+        if (eff.type === "nothing") {
           cost = 0;
-        } else if (t.type === "all") {
+        } else if (eff.type === "all") {
           // Not covered: member pays the full allowed charge, outside the OOP maximum.
           line.memberCost += charge;
           continue;
         } else {
           let dedPart = 0;
-          if (rule.applies && dedRemaining > 0) {
+          if (effRule.applies && dedRemaining > 0) {
             dedPart = Math.min(charge, dedRemaining);
             dedRemaining -= dedPart;
             line.towardDeductible += dedPart;
           }
-          const rest = charge - dedPart;
-          if (t.type === "copay") {
-            let copay = t.amount * (t.perDay ? Math.max(1, days || 1) : 1);
-            if (t.capPerAdmission !== null) copay = Math.min(copay, t.capPerAdmission);
+          let rest = charge - dedPart;
+          // A separate deductible (e.g. a hospital deductible) is paid before the cost share.
+          if (eff.sepDeductible) {
+            const k = eff.sepDeductible.key;
+            if (sepDedRemaining[k] === undefined) sepDedRemaining[k] = eff.sepDeductible.amount;
+            const sp = Math.min(rest, sepDedRemaining[k]);
+            sepDedRemaining[k] -= sp;
+            dedPart += sp;
+            rest -= sp;
+            line.towardDeductible += sp;
+          }
+          if (eff.type === "copay") {
+            let copay = eff.amount * (eff.perDay ? Math.max(1, days || 1) : 1);
+            if (eff.capPerAdmission !== null) copay = Math.min(copay, eff.capPerAdmission);
             // If the deductible consumed part of the charge, the copay applies to the remaining charge.
             cost = dedPart + (rest > 0 ? Math.min(copay, rest) : 0);
-          } else if (t.type === "coinsurance") {
+          } else if (eff.type === "coinsurance") {
+            // A copay charged in addition to coinsurance is paid first; coinsurance applies to the rest.
+            let copayPart = 0;
+            if (eff.plusCopay) {
+              let c = eff.plusCopay.amount * (eff.plusCopay.perDay ? Math.max(1, days || 1) : 1);
+              if (eff.plusCopay.capPerAdmission !== null) c = Math.min(c, eff.plusCopay.capPerAdmission);
+              copayPart = Math.min(c, rest);
+            }
             // Coinsurance can have a per-fill or per-visit floor and ceiling, e.g. "40% or $75, whichever is
             // greater" or "30% ($160 maximum)". The floor never exceeds the remaining charge.
-            let coins = t.rate * rest;
-            if (t.minPerUnit !== null) coins = Math.min(rest, Math.max(coins, t.minPerUnit));
-            if (t.maxPerUnit !== null) coins = Math.min(coins, t.maxPerUnit);
-            cost = dedPart + coins;
+            const base = rest - copayPart;
+            let coins = eff.rate * base;
+            if (eff.minPerUnit !== null) coins = Math.min(base, Math.max(coins, eff.minPerUnit));
+            if (eff.maxPerUnit !== null) coins = Math.min(coins, eff.maxPerUnit);
+            cost = dedPart + copayPart + coins;
           }
         }
         const capped = applyOop(cost, isRx);
         line.memberCost += capped;
+      }
+      if (overLimit) {
+        visitRulesApplied = true;
+        line.notes.push(overLimit + " of " + units + " " + (units === 1 ? "unit is" : "units are") + " over the plan's limit of " + t.limit.units +
+          " per person" + (t.limit.group ? " (shared with " + t.limit.group.split("+").filter((k) => k !== key).join(", ") + ")" : "") +
+          ": treated as not covered, outside the out-of-pocket maximum");
+        result.flags.notCovered.push(label + " beyond the visit limit");
+      }
+      if (afterUnits) {
+        visitRulesApplied = true;
+        line.notes.push(afterUnits + " of " + units + " after the first " + t.after.units + " per person" +
+          (t.after.group ? " (count shared with other office visits)" : "") + " cost " + Math.round(afterTerm.rate * 100) + "% coinsurance" +
+          (afterRule.applies ? " after the deductible" : ""));
       }
       if (t.type === "all") {
         result.flags.notCovered.push(label);
@@ -259,6 +324,9 @@
       process(r.key, r.label, entry ? "Tier " + entry.tier + " " + entry.label : "", t, fills, (inputs.rxCost[r.key] || 0) * factor, 1, true);
     }
 
+    if (visitRulesApplied && people > 1) {
+      result.assumptions.push("Per-person visit limits and thresholds assume the household's use is spread evenly over " + people + " people");
+    }
     result.medical = round2(result.medical);
     result.rx = round2(result.rx);
     const spend = result.medical + result.rx;
@@ -325,5 +393,5 @@
     return rows;
   }
 
-  return { ENGINE_VERSION, TERM_DEFAULTS, term, availability, countyNeedsZip, premium, deductibleRule, estimate, compare, round2 };
+  return { ENGINE_VERSION, TERM_DEFAULTS, PEOPLE_FOR_LIMITS, term, availability, countyNeedsZip, premium, deductibleRule, estimate, compare, round2 };
 });

@@ -1,6 +1,6 @@
 # Calculation Methodology
 
-**Methodology version:** 1.2.0 · **Engine:** `src/engine.js` 1.1.0 · **Assumptions:** `src/assumptions.js` 2027.2
+**Methodology version:** 1.3.0 · **Engine:** `src/engine.js` 1.2.0 · **Assumptions:** `src/assumptions.js` 2027.2
 
 This document states exactly how the comparator turns source data and user inputs into numbers. Section numbers in brackets refer to `designdoc.md`.
 
@@ -33,6 +33,18 @@ Services are processed in a fixed order (preventive, primary care, specialist, u
 | Member pays nothing | $0 |
 | Member pays all charges | full allowed charge; treated as not covered and **not** counted toward the OOP maximum |
 | Not applicable / unresolved | not calculated; listed as unresolved; plan grouped "Insufficient data" |
+
+### 3.1 Visit limits, thresholds and combined cost shares
+
+| Rule | Example source text | Treatment |
+|---|---|---|
+| Visit limit | "60 visits per person, per calendar year for physical or occupational therapy" | Units beyond the limit are not covered: the member pays the full allowed charge, and it does not count toward the OOP maximum. A limit described as combined is shared by the therapies it names, or by physical, occupational and speech therapy if it names none. |
+| Threshold | "$10 copay … 30% of the Plan allowance, plus deductible, for the 11th and subsequent visits"; "5 for Free; then 25% after deductible"; "first four visits then 30% coinsurance" | The first N units use the base cost share; later units use the second cost share, with its own deductible rule. When two or more office-visit services (primary care, specialist, urgent care, mental health visit) give the same threshold text, they share one count, as the FEP Blue Focus and HealthPartners brochures describe. A threshold listed for preventive care is ignored, because preventive care keeps its stated cost share. |
+| Copay plus coinsurance | "20% Coinsurance ($200/day, up to 5 days)" | The copay is paid first (per day, capped); coinsurance applies to the rest of the charge. |
+| Separate hospital deductible | "$500 annual hospital deductible for inpatient & outpatient combined, then 20% coinsurance" | One household pool per year, used across all services that name it, paid before the cost share. It counts toward the OOP maximum. |
+| Per-day copay for N days | "$250/Day for up to 4 days" | Per-day copay capped at amount × N per stay. |
+
+Limits and thresholds in the source are per person. The engine models household totals, so it assumes use is spread evenly over 1, 2 or 3 people (Self, Self Plus One, Self & Family; the same factors that scale the presets). A limit of 20 visits therefore becomes 60 for a family. When this assumption changes a result, it is listed among the estimate's assumptions. Limits that apply per condition, per time period, or separately to habilitative and rehabilitative care are noted but not enforced.
 
 Composite services split the allowed charge: outpatient surgery 70 % facility / 30 % surgeon; hospital admission 80 % facility / 20 % surgeon; childbirth 60 % facility / 40 % professional.
 
@@ -173,4 +185,4 @@ Each line is rounded to cents; totals are rounded to cents; the results table di
 
 ## 10. Known simplifications
 
-Household (not per-person) deductible and OOP; visit and day limits not enforced; copay-then-coinsurance terms model only the copay; separate facility deductibles not modeled; "first N visits free" not modeled; lower cost sharing for children not modeled (the adult amount is used); where a cost share depends on whether a primary care provider or a specialist provides the service, the workbook's value is used; claim order fixed; ER visits assumed not to lead to admission.
+Household (not per-person) deductible and OOP; per-person visit limits and thresholds assume use is spread evenly across the household (§3.1); limits per condition or time period are not enforced; facility deductibles other than an annual hospital deductible (for example "after $250/$500 facility deductible") are not modeled; lower cost sharing for children not modeled (the adult amount is used); where a cost share depends on whether a primary care provider or a specialist provides the service, the workbook's value is used; claim order fixed; ER visits assumed not to lead to admission.

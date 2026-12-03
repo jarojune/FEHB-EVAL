@@ -31,7 +31,8 @@ Open **[`dist/fehb-2027-cost-comparator.html`](dist/fehb-2027-cost-comparator.ht
 | Service area, including partial counties by ZIP | Provider networks, formularies |
 | Employee premiums for every rate category and pay frequency | Government share, taxes |
 | Deductibles, copays, coinsurance, per-day copays with caps | Per-person (embedded) family deductibles |
-| Medical and separate prescription out-of-pocket maximums | Visit limits, claim-order effects |
+| Medical and separate prescription out-of-pocket maximums | Visit limits per condition or time period, claim-order effects |
+| Visit limits per year, "first N visits" thresholds, copay plus coinsurance, hospital deductibles | |
 | HSA (full credit) and HRA (capped at costs) | Out-of-network costs, balance billing (flagged only) |
 | Drug costs by category (generic, brand, specialty…) | Medicare coordination (planned) |
 

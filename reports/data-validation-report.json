@@ -32,9 +32,9 @@
     "2G::standardoption: county 51059 listed as both countywide and partial; countywide takes precedence",
     "FL::prosper: county 06059 listed as both countywide and partial; countywide takes precedence"
   ],
-  "parserExceptionCount": 433,
+  "parserExceptionCount": 422,
   "parserExceptionsByConfidence": {
-    "low": 433
+    "low": 422
   },
   "overridesApplied": 11
 }

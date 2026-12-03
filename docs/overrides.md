@@ -59,6 +59,10 @@ Term fields:
 | `perDay`, `capPerAdmission` | Per-day copay, and its maximum per stay |
 | `minPerUnit`, `maxPerUnit` | Coinsurance floor and ceiling per visit or fill, e.g. "40% or $75, whichever is greater" → `minPerUnit: 75` |
 | `deductible` | `applies`, `waived` or `unspecified` (use the engine's default rule) |
+| `limit` | `{"units": 20, "group": null}`: visits beyond 20 per person per year are not covered. Give `group` (e.g. `"occupationalTherapy+physicalTherapy"`) to share the count across services. |
+| `after` | `{"units": 10, "term": {"type": "coinsurance", "rate": 0.3, "deductible": "applies"}, "group": "office1"}`: after the first 10 units per person, `term` applies. |
+| `plusCopay` | `{"amount": 200, "perDay": true, "capPerAdmission": 1000}`: a copay paid in addition to coinsurance. |
+| `sepDeductible` | `{"amount": 500, "key": "hospital"}`: a separate deductible pool shared by all terms with the same key. |
 
 ## Check it
 
