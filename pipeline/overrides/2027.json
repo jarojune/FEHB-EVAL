@@ -2394,6 +2394,75 @@
       "reviewed": "2026-12-03",
       "reviewer": "Claude Code (AI-assisted)",
       "note": "The workbook lists no specialty tier. Specialty drugs need prior approval (page 64). Brand-name drugs cost 30% of charges after the calendar year deductible (page 65); the plan has no separate non-preferred or specialty tier."
+    },
+    {
+      "planId": "47::consumerdrivenoption",
+      "network": "in",
+      "field": "Rx generic",
+      "expect": {
+        "raw": "Generic - 25% Coinsurance"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.25,
+        "minPerUnit": 15,
+        "maxPerUnit": 200,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 APWU Health Plan brochure (RI 71-004)",
+        "page": "120",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-004.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Tier 1 and Tier 2 drugs at a network retail pharmacy cost 25% of charge, with a minimum of $15 and a maximum of $200 per 30-day fill. The deductible applies to all benefits in Section 5(f) (page 119). Network retail amounts are used; home delivery has a $10 minimum."
+    },
+    {
+      "planId": "47::consumerdrivenoption",
+      "network": "in",
+      "field": "Rx preferredBrand",
+      "expect": {
+        "raw": "Preferred Brand - 25% Coinsurance"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.25,
+        "minPerUnit": 15,
+        "maxPerUnit": 200,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 APWU Health Plan brochure (RI 71-004)",
+        "page": "120",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-004.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Tier 1 and Tier 2 drugs at a network retail pharmacy cost 25% of charge, with a minimum of $15 and a maximum of $200 per 30-day fill. The deductible applies to all benefits in Section 5(f) (page 119). Network retail amounts are used; home delivery has a $10 minimum."
+    },
+    {
+      "planId": "47::consumerdrivenoption",
+      "network": "in",
+      "field": "Rx nonPreferred",
+      "expect": {
+        "raw": "Non-Preferred Drugs - 40% Coinsurance"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.4,
+        "minPerUnit": 15,
+        "maxPerUnit": 300,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 APWU Health Plan brochure (RI 71-004)",
+        "page": "120",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-004.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Tier 3 drugs at a network retail pharmacy cost 40% of charge, with a minimum of $15 and a maximum of $300 per 30-day fill. The deductible applies to all benefits in Section 5(f) (page 119). Network retail amounts are used; home delivery has a $10 minimum."
     }
   ],
   "familyLimits": [

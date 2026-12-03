@@ -19,7 +19,7 @@
       "Non-Preferred Brand": 134,
       "Injectable Drugs": 10
     },
-    "overridesApplied": 111,
+    "overridesApplied": 114,
     "familyLimitRules": 5,
     "fipsZeroPadded": 1151,
     "partialCountyRows": 148,
@@ -37,6 +37,6 @@
   "parserExceptionsByConfidence": {
     "low": 222
   },
-  "overridesApplied": 111,
+  "overridesApplied": 114,
   "familyLimitRules": 5
 }
