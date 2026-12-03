@@ -244,3 +244,64 @@ test("overridden terms carry their citation", () => {
   assert.match(t.override.citation, /RI 71-015.*page 82/);
   assert.match(t.notes[0], /^Corrected by manual review/);
 });
+
+// ---------------------------------------------------------------- visit limits, thresholds, copay plus coinsurance (#5)
+const withAllowed = (use, allowed, extra = {}) => inputs(use, {}, Object.assign({ allowed }, extra));
+
+test("visit limit: units beyond the limit are not covered and sit outside the OOP maximum", () => {
+  const { data, plan } = fixture({ oop: 100, services: { chiropractic: { visit: copay(20, { limit: { units: 20, group: null } }) } } });
+  const r = E.estimate(data, plan, withAllowed({ chiropractic: 24 }, { chiropractic: 75 }), CATALOG);
+  // 20 visits x $20 = $400, capped at the $100 OOP maximum; 4 visits x $75 = $300 not covered.
+  assert.equal(r.medical, 400);
+  assert.match(r.lines[0].notes.join(" "), /4 of 24 units are over the plan's limit of 20/);
+  assert.ok(r.flags.notCovered.some((n) => /visit limit/.test(n)));
+});
+
+test("visit limit shared across therapies, scaled per person", () => {
+  const lim = { units: 10, group: "occupationalTherapy+physicalTherapy" };
+  const { data, plan } = fixture({ services: {
+    physicalTherapy: { visit: copay(30, { limit: lim }) }, occupationalTherapy: { visit: copay(30, { limit: lim }) } } });
+  const allowed = { physicalTherapy: 100, occupationalTherapy: 100 };
+  // Self: 8 PT + 6 OT = 14 visits; 10 covered at $30, 4 not covered at $100.
+  let r = E.estimate(data, plan, withAllowed({ physicalTherapy: 8, occupationalTherapy: 6 }, allowed), CATALOG);
+  assert.equal(r.medical, 8 * 30 + 2 * 30 + 4 * 100);
+  // Two people: limit 20 for the household, all 14 covered.
+  r = E.estimate(data, plan, withAllowed({ physicalTherapy: 8, occupationalTherapy: 6 }, allowed, { people: 2 }), CATALOG);
+  assert.equal(r.medical, 14 * 30);
+});
+
+test("threshold: copay for the first N visits, then coinsurance after the deductible, shared across office visits", () => {
+  const after = { units: 3, group: "office1", term: { type: "coinsurance", rate: 0.3, deductible: "applies" } };
+  const { data, plan } = fixture({ ded: 100, services: {
+    primaryCare: { visit: copay(10, { after }) }, specialist: { visit: copay(10, { after }) } } });
+  // 2 PCP ($200) + 3 specialist ($300): visits 1-3 at $10; visits 4-5 (specialist) pay $100 deductible + 30% of $200 + 30% of $300.
+  const r = E.estimate(data, plan, withAllowed({ primaryCare: 2, specialist: 3 }, { primaryCare: 200, specialist: 300 }), CATALOG);
+  assert.equal(r.medical, 30 + 100 + 0.3 * 200 + 0.3 * 300);
+  assert.match(r.lines[1].notes.join(" "), /2 of 3 after the first 3 per person \(count shared/);
+});
+
+test("threshold: N free visits, then coinsurance", () => {
+  const after = { units: 5, term: { type: "coinsurance", rate: 0.25, deductible: "waived" } };
+  const { data, plan } = fixture({ services: { primaryCare: { visit: { raw: "Member Pays Nothing", type: "nothing", after } } } });
+  assert.equal(E.estimate(data, plan, withAllowed({ primaryCare: 7 }, { primaryCare: 200 }), CATALOG).medical, 100);
+});
+
+test("per-day copay plus coinsurance (GEHA High style)", () => {
+  // $10,000 stay, 3 days: $200 x 3 = $600 copay, then 20% of $9,400 = $1,880. Deductible waived for clarity.
+  const t = coins(0.2, { deductible: "waived", plusCopay: { amount: 200, perDay: true, capPerAdmission: 1000 } });
+  const { data, plan } = fixture({ services: { mentalHealthInpatient: { facility: t } } });
+  const r = E.estimate(data, plan, withAllowed({ mentalHealthInpatient: 1 }, { mentalHealthInpatient: 10000 }, { days: { mentalHealthInpatient: 3 } }), CATALOG);
+  assert.equal(r.medical, 2480);
+});
+
+test("separate hospital deductible is paid once across services, then coinsurance", () => {
+  const t = coins(0.2, { sepDeductible: { amount: 500, key: "hospital" } });
+  const { data, plan } = fixture({ ded: null, services: { imaging: { scan: t }, outpatientSurgery: { facility: t } } });
+  // Imaging $1,000: $500 hospital deductible + 20% of $500 = $600. Surgery facility 70% of $5,000 = $3,500: 20% = $700.
+  const r = E.estimate(data, plan, withAllowed({ imaging: 1, outpatientSurgery: 1 }, { imaging: 1000, outpatientSurgery: 5000 }), CATALOG);
+  assert.equal(r.medical, 1300);
+});
+
+test("household size used for limits matches the preset household factor", () => {
+  assert.deepEqual(E.PEOPLE_FOR_LIMITS, A.HOUSEHOLD_FACTOR);
+});

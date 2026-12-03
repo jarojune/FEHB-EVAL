@@ -35,12 +35,53 @@ _RE_PER_DAY_CAP = re.compile(
     + r"(?:\s*maximum)?(?:\s*(?:per\s+)?(?:admission|admit|stay))?",
     re.I,
 )
-_RE_PER_DAY = re.compile(r"per day", re.I)
+_RE_PER_DAY = re.compile(r"per day|/\s*day\b", re.I)
+# "$250/Day for up to 4 days", "per day copay up to 5 days", "$175/day copayup to 5 days"
+_RE_PER_DAY_DAYS = re.compile(r"(?:per day|/\s*day)\b[^.;$]{0,25}?up\s*to\s+(\d+)\s+days", re.I)
 _RE_BALANCE = re.compile(r"difference between|billed (?:amount|charges)|balance bill", re.I)
 _RE_NO_OON = re.compile(r"(?:not|n't) offer (?:any )?out[- ]of[- ]network|no out[- ]of[- ]network benefits", re.I)
 _RE_WAIVED_IF_ADMITTED = re.compile(r"waived if (?:you are )?admitted|if you are admitted.*copay is waived", re.I)
 _RE_VISIT_LIMIT = re.compile(r"(\d+)\s*(?:combined\s+)?visits?\b|limited to|up to (?:a )?(?:combined )?\d+", re.I)
-_RE_FIRST_FREE = re.compile(r"(\d+)\s*(?:visits?\s*)?for free", re.I)
+
+# Numeric visit limits: "60 visits per person, per calendar year", "Up to a combined 60 visits per calendar year",
+# "limited to 50 combined visits", "24 visit limit", "12 visit maximum", "20 Visit/Year Limit",
+# "Up to 20 treatments per calendar year", "30 visits a year".
+_VISIT = r"(?:treatment sessions?|visits?|treatments?)"
+_RE_LIMIT = re.compile(
+    r"(?:(?:up\s*to|limited to|for up to)\s+(?:a\s+)?(?:combined\s+)?(\d+)\s+(?:combined\s+)?(?:[a-z]+\s+){0,2}?" + _VISIT + r"\b"
+    r"|(\d+)\s+(?:combined\s+)?" + _VISIT + r"\s+(?:per\s+(?:person|member|calendar year|year|benefit period)|a year)"
+    r"|(\d+)\s+visit\s*(?:/\s*year\s+)?(?:limit|maximum)"
+    r"|(\d+)\s+combined\s+visits)",
+    re.I,
+)
+# Limits the engine cannot enforce: per condition, by time, or split by therapy type.
+_RE_LIMIT_UNENFORCEABLE = re.compile(r"per condition|consecutive months?|habilitative and up to|for each", re.I)
+# "preauthorization required after 20 visits" is an approval rule, not a limit.
+_RE_AUTH_AFTER = re.compile(r"(?:pre)?authori[sz]ation (?:is )?required after \d+ visits?", re.I)
+_RE_THERAPY_NAMES = {
+    "physicalTherapy": re.compile(r"physical|\bpt\b", re.I),
+    "occupationalTherapy": re.compile(r"occupat|\bot\b", re.I),
+    "speechTherapy": re.compile(r"speech|\bst\b", re.I),
+}
+
+_NUMWORD = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+_NUM = r"(\d+|one|two|three|four|five|six|seven|eight|nine|ten)"
+# Visit thresholds: a different cost share applies after the first N units.
+_RE_FREE_THEN = re.compile(r"(\d+)\s*(?:visits?\s*)?for free;?\s*then\s+([\d.]+)\s*%\s*(after (?:the |in-network )?deductible)?", re.I)
+_RE_NTH_ON = re.compile(
+    r"([\d.]+)\s*%([^.;]*?)for the (\d+)(?:st|nd|rd|th) and subsequent visits",
+    re.I,
+)
+_RE_FIRST_N_THEN = re.compile(
+    r"first\s+" + _NUM + r"\s+visits?[,;]?\s*(no deductible\s*)?(?:then|subsequent visits)?\s*([\d.]+)\s*%\s*coinsurance"
+    r"(\s*deductible applies thereafter)?",
+    re.I,
+)
+# A copay charged in addition to coinsurance: "($200/day, up to 5 days)", "Plus $300 Copayment".
+_RE_PLUS_DAY_COPAY = re.compile(r"\$([\d,]+)\s*(?:copay(?:ment)?\s*)?(?:/\s*day|per day)[,\s]*up\s*to\s+(\d+)\s+days", re.I)
+_RE_PLUS_COPAY = re.compile(r"plus\s+\$([\d,]+)\s*copay(?:ment)?", re.I)
+# "$500 annual hospital deductible ...", "$500 hospital deductible for inpatient and outpatient hospital services combined"
+_RE_HOSPITAL_DED = re.compile(r"\$([\d,]+)\s*(?:annual\s+)?hospital deductible(?: for inpatient (?:&|and) outpatient(?: hospital services)? combined)?", re.I)
 
 # "$20 PCP/$35 Specialist cost share", "$25 PCP visit; $40 specialist visit".
 _RE_PCP_SPEC = re.compile(
@@ -69,7 +110,7 @@ _BENIGN = [
         r"prior approval[^.;]*",
         r"pre-?certification[^.;]*",
         r"covered as medically necessary",
-        r"then coinsurance",
+        r"then\s*(?:[\d.]+\s*%\s*)?(?:coinsurance|of (?:inpatient )?charges)",
         r"(?:your )?cost[- ]shar\w* (?:responsibilities )?(?:are|is) no greater than (?:for )?(?:any )?other[^.;]*",
         r"same as (?:any )?other (?:covered )?(?:illness|condition)[^.;]*",
         r"benefits may vary depending on services rendered",
@@ -162,6 +203,44 @@ def parse_term(value, details=None) -> dict:
     residual = low
     recognized = False
 
+    # Visit thresholds are read first and removed from the text, so their "after the deductible"
+    # wording is not mistaken for the base term's deductible rule.
+    after = None
+    m = _RE_FREE_THEN.search(low)
+    if m:
+        after = {"units": int(m.group(1)),
+                 "term": {"type": "coinsurance", "rate": round(float(m.group(2)) / 100, 4),
+                          "deductible": "applies" if m.group(3) else "unspecified"}}
+        term.update({"type": "nothing", "amount": None, "rate": None})
+    else:
+        m = _RE_NTH_ON.search(low)
+        if m and term["type"] in ("copay", "nothing"):
+            after = {"units": int(m.group(3)) - 1,
+                     "term": {"type": "coinsurance", "rate": round(float(m.group(1)) / 100, 4),
+                              "deductible": "applies" if re.search(r"deductible", m.group(2)) else "unspecified"}}
+        else:
+            m = _RE_FIRST_N_THEN.search(low)
+            if m and term["type"] in ("copay", "nothing"):
+                n = m.group(1).lower()
+                after = {"units": int(n) if n.isdigit() else _NUMWORD[n],
+                         "term": {"type": "coinsurance", "rate": round(float(m.group(3)) / 100, 4),
+                                  "deductible": "applies" if m.group(4) else "unspecified"}}
+                if m.group(2):
+                    term["deductible"] = "waived"
+    if after:
+        term["after"] = after
+        recognized = True
+        low = low.replace(m.group(0), " ")
+        residual = low
+
+    # Separate hospital deductible.
+    m = _RE_HOSPITAL_DED.search(low)
+    if m:
+        term["sepDeductible"] = {"amount": _money(m.group(1)), "key": "hospital"}
+        recognized = True
+        low = low.replace(m.group(0), " ")
+        residual = low
+
     if _RE_NO_OON.search(low):
         term["notes"].append("Plan states it has no out-of-network benefits")
         recognized = True
@@ -176,8 +255,27 @@ def parse_term(value, details=None) -> dict:
         recognized = True
         residual = _RE_DED_APPLIES.sub(" ", residual)
 
+    m = _RE_PLUS_DAY_COPAY.search(low)
+    m2 = _RE_PLUS_COPAY.search(low)
+    if term["type"] == "coinsurance" and (m or m2):
+        if m:
+            amt = _money(m.group(1))
+            term["plusCopay"] = {"amount": amt, "perDay": True, "capPerAdmission": amt * int(m.group(2))}
+        else:
+            term["plusCopay"] = {"amount": _money(m2.group(1)), "perDay": False, "capPerAdmission": None}
+        recognized = True
+        residual = residual.replace((m or m2).group(0), " ")
+        low = low.replace((m or m2).group(0), " ")
+
+    m_days = _RE_PER_DAY_DAYS.search(low)
     m = _RE_PER_DAY_CAP.search(low)
-    if m and term["type"] == "copay":
+    if m_days and term["type"] == "copay":
+        term["perDay"] = True
+        term["capPerAdmission"] = term["amount"] * int(m_days.group(1))
+        recognized = True
+        residual = residual.replace(m_days.group(0), " ")
+        residual = _RE_PER_DAY.sub(" ", residual)
+    elif m and term["type"] == "copay":
         term["perDay"] = True
         term["capPerAdmission"] = _money(m.group(1))
         recognized = True
@@ -199,14 +297,34 @@ def parse_term(value, details=None) -> dict:
         recognized = True
         residual = _RE_WAIVED_IF_ADMITTED.sub(" ", residual)
 
-    m = _RE_FIRST_FREE.search(low)
+    m = _RE_AUTH_AFTER.search(low)
     if m:
-        term["notes"].append(f"First {m.group(1)} visit(s) may be free; not modeled")
-        term["confidence"] = "low"
+        term["notes"].append("Prior approval is needed after some visits; no visit limit is applied")
         recognized = True
         residual = residual.replace(m.group(0), " ")
+        low = low.replace(m.group(0), " ")
 
-    if _RE_VISIT_LIMIT.search(low):
+    m = _RE_LIMIT.search(low)
+    if m and term["type"] in ("copay", "coinsurance", "nothing"):
+        units = int(next(g for g in m.groups() if g))
+        recognized = True
+        if _RE_LIMIT_UNENFORCEABLE.search(low):
+            term["notes"].append("A visit limit applies per condition or period; it is not enforced in the estimate")
+            residual = re.sub(r"[^.;]*(?:per condition|consecutive months?|habilitative|for each)[^.;]*", " ", residual)
+        else:
+            mentions = sorted(k for k, rx in _RE_THERAPY_NAMES.items() if rx.search(low))
+            term["limit"] = {"units": units, "combined": bool(re.search(r"combined", low)) or len(mentions) >= 2,
+                             "mentions": mentions}
+        residual = residual.replace(m.group(0), " ")
+        # Drop the limit's own qualifiers ("per person, per calendar year", "combined with ... therapy").
+        residual = re.sub(r"per (?:person|member|calendar (?:year|yr)|year|benefit period)|calendar (?:year|yr)|annually|"
+                          r"a year|per benefit period|combined(?: benefit)?(?: (?:with|for))?[^.;]*?(?:therap(?:y|ies)|ot|pt|st)\b\)?|"
+                          r"(?:for )?(?:pt|ot|st)(?:[,/ ]+(?:and )?(?:pt|ot|st))+(?: and habilitation)?(?: services)?|habilitation|"
+                          r"for (?:physical|occupational|speech)[^.;]*therapy|if determined medically necessary|"
+                          r"\(?combin\s?ed[^.;)]*?(?:therap\w*|ot|pt|st)\b\s*\)?|with (?:physical|occupational|speech)[^.;]*?therap\w*|"
+                          r"(?:\b(?:pt|ot|st)\b[,/ ]*(?:and\s+)?){2,}(?:services)?|ptotst|"
+                          r"(?:for )?combined alternative care services|combined with acupuncture|\bcombined\b", " ", residual)
+    elif _RE_VISIT_LIMIT.search(low):
         term["notes"].append("Visit or day limits apply (see source text); limits are not enforced in the estimate")
         recognized = True
         residual = re.sub(r"[^.;]*(?:visits?|limited to|up to)[^.;]*", " ", residual)
@@ -237,7 +355,7 @@ def parse_term(value, details=None) -> dict:
     elif term["confidence"] == "high" and term["deductible"] == "unspecified" and recognized:
         term["confidence"] = "high"
 
-    if re.search(r"then\s+[\d.]+\s*%", low) and term["type"] == "copay":
+    if not after and re.search(r"then\s+[\d.]+\s*%", low) and term["type"] == "copay":
         term["notes"].append("Copay followed by coinsurance; only the copay is modeled")
         term["confidence"] = "low"
     if re.search(r"hospital deductible|facility deductible|admission deductible", low):

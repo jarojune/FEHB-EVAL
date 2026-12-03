@@ -331,14 +331,14 @@ Fields at their default value are omitted in the embedded data and restored by t
 | Per-day copay with cap | "Per day, up to $3500 per admission" | `perDay`, `capPerAdmission` |
 | Balance billing | "difference between our allowance and the billed amount" | `balanceBilling` flag and note |
 | Waived if admitted | ER copay | note; assumes no admission |
-| Visit limits | "20 visits per calendar year" | note; limits not enforced |
+| Visit limits | "20 visits per calendar year" | enforced per person per year; per-condition or time-based limits noted only (methodology §3.1) |
 | Descriptive only | "of our Plan allowance", "per visit", "prior approval" | no effect |
 | Anything else | "for the 11th and subsequent visits", "nothing from infancy through age 4" | confidence `low`, note "not fully modeled" |
 
 ### 9.3 Confidence
 
 - **High:** a recognized value with no details, or with only recognized qualifiers.
-- **Low:** recognized value with unrecognized conditions, a copay-then-coinsurance pattern, a separate facility deductible, or "first N visits free".
+- **Low:** recognized value with unrecognized conditions, a copay-then-coinsurance pattern the parser can't read, or a facility deductible other than an annual hospital deductible. Visit thresholds ("first N visits free", "11th and subsequent visits"), copay plus coinsurance and annual hospital deductibles are modeled (methodology §3.1).
 - **Unresolved:** no usable value. Never converted to a number.
 
 In 2027 data the parser leaves 4 in-network terms unresolved and marks 361 in-network terms low confidence; every one is listed in `reports/parser-exceptions.csv`.

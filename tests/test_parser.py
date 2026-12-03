@@ -52,7 +52,7 @@ class TermTests(unittest.TestCase):
         self.assertTrue(t["balanceBilling"])
 
     def test_unmodeled_condition_is_low_confidence(self):
-        t = parse_term("$10 Copayment", "30% of the Plan allowance, plus deductible, for the 11th and subsequent visits.")
+        t = parse_term("$10 Copayment", "Waived for members who complete the wellness program")
         self.assertEqual(t["confidence"], "low")
 
     def test_raw_text_retained(self):
@@ -115,7 +115,9 @@ class PatternTests(unittest.TestCase):
 
     def test_extra_copay_text_stays_low(self):
         # An additional copay in the details must never be dropped as filler.
-        self.assertEqual(parse_term("40% Coinsurance", "Plus $300 Copayment.")["confidence"], "low")
+        t = parse_term("40% Coinsurance", "Plus $300 Copayment.")
+        self.assertEqual((t["plusCopay"]["amount"], t["confidence"]), (300.0, "high"))
+        self.assertEqual(parse_term("40% Coinsurance", "Plus $300 copayment and a separate facility fee")["confidence"], "low")
         self.assertEqual(parse_term("20% Coinsurance", "($10 copay for lab)")["confidence"], "low")
 
     def test_children_and_authorization_are_noted(self):
@@ -125,6 +127,64 @@ class PatternTests(unittest.TestCase):
         self.assertEqual(parse_term("30% Coinsurance", "Prior authorization required.")["confidence"], "high")
         self.assertEqual(parse_term("10% Coinsurance", "subject to deductible")["deductible"], "applies")
         self.assertEqual(parse_term("10% Coinsurance", "not subject to the deductible")["deductible"], "waived")
+
+
+class VisitRuleTests(unittest.TestCase):
+    def test_nth_and_subsequent(self):
+        t = parse_term("$10 Copayment", "30% of the Plan allowance, plus deductible, for the 11th and subsequent visits.")
+        self.assertEqual((t["type"], t["amount"], t["deductible"], t["confidence"]), ("copay", 10.0, "unspecified", "high"))
+        self.assertEqual(t["after"], {"units": 10, "term": {"type": "coinsurance", "rate": 0.3, "deductible": "applies"}})
+
+    def test_n_for_free(self):
+        t = parse_term("25% Coinsurance", "5 for Free; then 25% after in-network deductible")
+        self.assertEqual(t["type"], "nothing")
+        self.assertEqual(t["after"]["units"], 5)
+        self.assertEqual(t["after"]["term"]["deductible"], "applies")
+
+    def test_first_n_then(self):
+        t = parse_term("$20 Copayment", "first four visits then 30% coinsurance")
+        self.assertEqual((t["after"]["units"], t["after"]["term"]["rate"], t["confidence"]), (4, 0.3, "high"))
+        t = parse_term("$50 Copayment", "first two visits, no deductible 30%coinsurance deductible applies thereafter")
+        self.assertEqual((t["deductible"], t["after"]["units"], t["after"]["term"]["deductible"]), ("waived", 2, "applies"))
+
+    def test_visit_limits(self):
+        cases = [
+            ("60 visits per person, per calendar year for physical or occupational therapy", 60, True, ["occupationalTherapy", "physicalTherapy"]),
+            ("Up to a combined 60 visits per calendar year", 60, True, []),
+            ("90 combined visits OT/PT/ST", 90, True, ["occupationalTherapy", "physicalTherapy", "speechTherapy"]),
+            ("Limited to 20 visits per calendar year.", 20, False, []),
+            ("24 visit limit", 24, False, []),
+            ("12 visit maximum", 12, False, []),
+            ("Up to 20 treatments per calendar year", 20, False, []),
+            ("limited to 80 combined visits per year", 80, True, []),
+            ("(Up to 30 visits combined, per calendar year)", 30, True, []),
+        ]
+        for details, units, combined, mentions in cases:
+            t = parse_term("$30 Copayment", details)
+            self.assertEqual(t.get("limit"), {"units": units, "combined": combined, "mentions": mentions}, details)
+            self.assertEqual(t["confidence"], "high", details)
+
+    def test_limits_not_enforced(self):
+        for details in ["preauthorization required after 20 visits",
+                        "Limited to 60 visits or two consecutive months, per condition",
+                        "Up to 20 habilitative and up to 20 rehabilitative therapy visits per calendar year for each Physical, Occupational, and Speech therapy."]:
+            self.assertNotIn("limit", parse_term("$30 Copayment", details), details)
+
+    def test_per_day_for_n_days(self):
+        t = parse_term("$250 Copayment", "$250/Day for up to 4 days")
+        self.assertEqual((t["perDay"], t["capPerAdmission"], t["confidence"]), (True, 1000.0, "high"))
+        t = parse_term("$175 Copayment", "$175/day copayup to 5 days")
+        self.assertEqual((t["perDay"], t["capPerAdmission"]), (True, 875.0))
+
+    def test_copay_plus_coinsurance(self):
+        t = parse_term("20% Coinsurance", "($200 copay/day up to 5 days)")
+        self.assertEqual(t["plusCopay"], {"amount": 200.0, "perDay": True, "capPerAdmission": 1000.0})
+        self.assertEqual(t["confidence"], "high")
+
+    def test_hospital_deductible(self):
+        t = parse_term("20% Coinsurance", "$500 annual hospital deductible for inpatient & outpatient combined, then 20% coinsurance")
+        self.assertEqual(t["sepDeductible"], {"amount": 500.0, "key": "hospital"})
+        self.assertEqual(t["confidence"], "high")
 
 
 def _override(**kw):
@@ -180,6 +240,12 @@ class OverrideTests(unittest.TestCase):
         _, errors = self.load(bad)
         for i in range(1, len(bad) + 1):
             self.assertTrue(any(e.startswith(f"override #{i} ") for e in errors), (i, errors))
+        _, errors = self.load([_override(term={"type": "copay", "amount": 10, "limit": {"units": 20, "group": None},
+                                               "after": {"units": 10, "term": {"type": "coinsurance", "rate": 0.3, "deductible": "applies"}}})])
+        self.assertEqual(errors, [])
+        _, errors = self.load([_override(term={"type": "copay", "amount": 10, "limit": {"units": 0}}),
+                               _override(planId="P::q", term={"type": "copay", "amount": 10, "after": {"units": 2, "term": {"type": "all"}}})])
+        self.assertEqual(len(errors), 2, errors)
         _, errors = self.load([_override(), _override()])
         self.assertTrue(any("duplicate" in e for e in errors))
         _, errors = self.load([_override()], year=2027, file_year=2026)
