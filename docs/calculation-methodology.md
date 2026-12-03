@@ -1,6 +1,6 @@
 # Calculation Methodology
 
-**Methodology version:** 1.4.0 · **Engine:** `src/engine.js` 1.3.0 · **Assumptions:** `src/assumptions.js` 2027.2
+**Methodology version:** 1.4.1 · **Engine:** `src/engine.js` 1.3.0 · **Assumptions:** `src/assumptions.js` 2027.2
 
 This document states exactly how the comparator turns source data and user inputs into numbers. Section numbers in brackets refer to `designdoc.md`.
 
@@ -83,7 +83,6 @@ Brochure rules are recorded in `familyLimits` in `pipeline/overrides/<year>.json
 | SelectHealth HDHP (WX) | Deductible | Aggregate: "The family deductible can be satisfied by one or more family members." | RI 73-865, page 88 |
 | UnitedHealthcare HDHP (V4) | Deductible | Aggregate: "The full Self plus One or Self and Family deductible must be satisfied …" | RI 73-891, page 22 |
 | APWU Consumer Driven Option (47) | Deductible | Aggregate: benefits begin after the family's combined expenses reach the family amount. | RI 71-004, page 89 |
-| Medical Mutual of Ohio Basic (UX) | Out-of-pocket maximum | Embedded at $6,500, the brochure's Self Only amount (the workbook lists $6,000). | RI 73-017, page 23 |
 
 FEP Standard Option, FEP Blue Focus and Baylor Scott & White (Standard and Basic) say that under Self Plus One "both family members must meet the individual deductible". With a family amount of twice the Self amount, that is the same as embedded. Aetna's HealthFund plans and UPMC's HDHP say one person who meets the Self Only amount is covered, which is also embedded. Kaiser Permanente Washington's HDHP brochure gives both $1,650 and $1,750 as the per-person deductible (page 170). The default, the $1,750 Self Only amount, is used; the two differ only when one person's spending falls between them.
 
@@ -122,6 +121,8 @@ Some workbook entries are wrong or incomplete compared with the plan brochure. F
 - the corrected term;
 - the brochure and page that support it;
 - the review date and a note.
+
+The same file corrects deductibles, out-of-pocket maximums and account amounts that the workbook gives wrongly (`amounts`). For 2027, Medical Mutual of Ohio Basic's Self Only out-of-pocket maximum is $6,500 (brochure RI 73-017, page 23); the workbook lists $6,000, the Standard Option's amount. The corrected amount is also the per-person limit for its Self Plus One and Self and Family enrollments (§3.2).
 
 The build applies a correction only if the workbook text still matches exactly; otherwise the build fails, so a stale correction is never used. A corrected term counts as high confidence. In the detail view it is labeled "Corrected from brochure", with its citation. `reports/overrides-applied.csv` lists every correction applied. How to write one is in `docs/overrides.md`.
 

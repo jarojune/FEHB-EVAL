@@ -184,6 +184,73 @@ def family_rule(o: dict) -> dict:
     return rule
 
 
+# ---- amount corrections --------------------------------------------------------------
+# A deductible, out-of-pocket maximum or account amount that the workbook gives wrongly for one
+# plan, enrollment type and network, corrected from the brochure.
+AMOUNT_FIELDS = ("deductible", "oopMax", "rxOopMax", "accountAmount")
+ENROLLMENT_TYPES = ("Self", "Self Plus One", "Self & Family")
+AMOUNT_REQUIRED = ("planId", "network", "enrollmentType", "field", "expect", "value", "citation", "reviewed", "note")
+
+
+def load_amounts(overrides_dir: str, year: int) -> tuple[list[dict], list[str]]:
+    """Read and validate ``amounts`` from the override file. Returns (entries, errors)."""
+    path = os.path.join(overrides_dir, f"{year}.json")
+    if not os.path.exists(path):
+        return [], []
+    with open(path, encoding="utf-8") as f:
+        doc = json.load(f)
+    errors = []
+    seen = set()
+    entries = doc.get("amounts", [])
+    for i, o in enumerate(entries):
+        where = f"amount #{i + 1} ({o.get('planId')}, {o.get('network')}, {o.get('enrollmentType')}, {o.get('field')})"
+        missing = [k for k in AMOUNT_REQUIRED if k not in o]
+        if missing:
+            errors.append(f"{where}: missing {', '.join(missing)}")
+            continue
+        extra = set(o) - set(AMOUNT_REQUIRED) - {"reviewer"}
+        if extra:
+            errors.append(f"{where}: unexpected keys {', '.join(sorted(extra))}")
+        if o["network"] not in ("in", "out"):
+            errors.append(f"{where}: network must be 'in' or 'out'")
+        if o["enrollmentType"] not in ENROLLMENT_TYPES:
+            errors.append(f"{where}: enrollmentType must be one of {', '.join(ENROLLMENT_TYPES)}")
+        if o["field"] not in AMOUNT_FIELDS:
+            errors.append(f"{where}: field must be one of {', '.join(AMOUNT_FIELDS)}")
+        if not isinstance(o["expect"], dict) or set(o["expect"]) != {"raw"}:
+            errors.append(f"{where}: expect must give the workbook's 'raw' text")
+        if not _num(o["value"]):
+            errors.append(f"{where}: value must be a dollar amount of 0 or more")
+        key = (o["planId"], o["network"], o["enrollmentType"], o["field"])
+        if key in seen:
+            errors.append(f"{where}: duplicate correction for this amount")
+        seen.add(key)
+        c = o["citation"]
+        if not isinstance(c, dict) or not c.get("document") or not c.get("page"):
+            errors.append(f"{where}: citation needs a document and page")
+        if not DATE_RX.match(str(o["reviewed"])):
+            errors.append(f"{where}: reviewed must be a YYYY-MM-DD date")
+        if "reviewer" in o and not str(o["reviewer"]).strip():
+            errors.append(f"{where}: reviewer, if given, must not be empty")
+        if not str(o["note"]).strip():
+            errors.append(f"{where}: note must explain the correction")
+    return entries, errors
+
+
+def apply_amount(fld: dict, o: dict, errors: list[str]) -> dict:
+    """Return the corrected amount field, or the original (and an error) if the workbook text no longer matches."""
+    if clean(o["expect"]["raw"]) != fld["raw"]:
+        errors.append(
+            f"Amount correction for {o['planId']} {o['network']} {o['enrollmentType']} '{o['field']}' no longer matches "
+            f"the source text (source now: {fld['raw']!r}). Review and update pipeline/overrides."
+        )
+        return fld
+    c = o["citation"]
+    return {"value": o["value"], "status": "amount", "raw": fld["raw"],
+            "override": {"note": o["note"], "citation": c["document"] + ", page " + str(c["page"]),
+                         "url": c.get("url", ""), "reviewed": o["reviewed"]}}
+
+
 def index(entries: list[dict]) -> dict:
     return {(o["planId"], o["network"], o["field"]): o for o in entries}
 

@@ -35,7 +35,7 @@ except ImportError:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCHEMA_VERSION = "1.0.0"
-METHODOLOGY_VERSION = "1.4.0"
+METHODOLOGY_VERSION = "1.4.1"
 
 ENROLLMENT_TYPES = ["Self", "Self Plus One", "Self & Family"]
 FREQUENCY_PERIODS = {"Biweekly": 26, "Every Four weeks": 13, "Semi-Monthly": 24, "Monthly": 12}
@@ -341,6 +341,27 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
         report.error(e)
     ovr_index = ovr.index(ovr_entries) if not ovr_errors else {}
     ovr_used = set()
+    amt_entries, amt_errors = ovr.load_amounts(OVERRIDES_DIR, year)
+    for e in amt_errors:
+        report.error(e)
+    amt_index = {} if amt_errors else {(o["planId"], o["network"], o["enrollmentType"], o["field"]): o for o in amt_entries}
+    amt_used = set()
+
+    def corrected_amount(pid, side, et, field, fld):
+        """Apply a reviewed brochure correction to a deductible, OOP maximum or account amount."""
+        o = amt_index.get((pid, side, et, field))
+        if o is None:
+            return fld
+        amt_used.add((pid, side, et, field))
+        errs: list[str] = []
+        out = ovr.apply_amount(fld, o, errs)
+        for e in errs:
+            report.error(e)
+        if not errs:
+            report.overrides.append({"planId": pid, "network": side, "field": f"{field} ({et})", "raw": fld["raw"],
+                                     "details": "", "citation": out["override"]["citation"], "reviewed": o["reviewed"],
+                                     "reviewer": o.get("reviewer", ""), "note": o["note"]})
+        return out
 
     def corrected(pid, side, field, term):
         """Apply a reviewed override to a term, if there is one."""
@@ -377,11 +398,13 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
         # Financials by enrollment type
         rx_suffix = {"Self": "Self", "Self Plus One": "Self Plus One", "Self & Family": "Self and Family"}
         for et in ENROLLMENT_TYPES:
-            ded = parse_money_field(r.get(f"Annual deductible ({et})"))
-            oop = parse_money_field(r.get(f"Annual out-of-pocket maximum ({et})"))
-            rxo = parse_money_field(r.get(f"Annual Out-of-Pocket Maximum for Prescription ({rx_suffix[et]})"))
+            ded = corrected_amount(pid, side, et, "deductible", parse_money_field(r.get(f"Annual deductible ({et})")))
+            oop = corrected_amount(pid, side, et, "oopMax", parse_money_field(r.get(f"Annual out-of-pocket maximum ({et})")))
+            rxo = corrected_amount(pid, side, et, "rxOopMax",
+                                   parse_money_field(r.get(f"Annual Out-of-Pocket Maximum for Prescription ({rx_suffix[et]})")))
             rxd = clean(r.get(f"Annual Out-of-Pocket Maximum for Prescription ({rx_suffix[et]}) Additional Details"))
-            acct_amt = parse_money_field(r.get(f"Medical account contribution ({et})"))
+            acct_amt = corrected_amount(pid, side, et, "accountAmount",
+                                        parse_money_field(r.get(f"Medical account contribution ({et})")))
             net_ded = parse_money_field(r.get(f"Net deductible ({et})"))
             rx_mode, rx_conf = "combined", "high"
             if rxo["status"] == "amount":
@@ -460,6 +483,8 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
     report.counts["rxTierLabels"] = dict(tier_labels)
     for key in set(ovr_index) - ovr_used:
         report.error(f"Override for {key[0]} {key[1]} '{key[2]}' matches no benefit term (check the plan ID and field name)")
+    for key in set(amt_index) - amt_used:
+        report.error(f"Amount correction for {key[0]} {key[1]} {key[2]} '{key[3]}' matches no plan (check the plan ID)")
     report.counts["overridesApplied"] = len(report.overrides)
     for p in plans.values():
         bb = p.get("benefits", {})
