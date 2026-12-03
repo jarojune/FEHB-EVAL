@@ -94,6 +94,19 @@ test("separate Rx OOP maximum is tracked separately", () => {
   assert.equal(r.worstCase, 2600 + 1600);
 });
 
+test("a drug category supplied by a correction has no tier number and a shared Rx deductible", () => {
+  const sd = { amount: 1000, key: "rx" };
+  const { data, plan } = fixture({ rx: {
+    generic: { tier: 1, label: "Preferred Generic", term: copay(10, { deductible: "waived", sepDeductible: sd }) },
+    specialty: { tier: null, label: "Not listed in workbook", term: coins(0.45, { raw: "", deductible: "waived", sepDeductible: sd }) },
+  } });
+  const r = E.estimate(data, plan, inputs({}, { generic: 10, specialty: 1 }), CATALOG);
+  const spec = r.lines.find((l) => l.service === "specialty");
+  assert.equal(spec.component, "Not listed in workbook");
+  // Generic fills (10 x $20) go toward the $1,000 Rx deductible first; specialty pays the other $800, then 45%.
+  assert.equal(r.rx, 200 + 800 + 0.45 * 4200);
+});
+
 test("no OOP maximum means worst case is not bounded", () => {
   const { data, plan } = fixture({ oop: null });
   assert.equal(E.estimate(data, plan, inputs({}), CATALOG).worstCase, null);
@@ -322,6 +335,22 @@ test("0% coinsurance with a separate hospital deductible costs only the deductib
   const { data, plan } = fixture({ services: { maternity: { facility: stay, professional: { raw: "Nothing", type: "nothing" } } } });
   const r = E.estimate(data, plan, withAllowed({ maternity: 1 }, { maternity: 20000 }), CATALOG);
   assert.equal(r.medical, 500);
+});
+
+test("plans with unresolved terms are not ranked and do not displace ranked plans", () => {
+  const mk = (id, premium, specialty) => {
+    const { plan } = fixture({ rx: specialty ? { specialty: { tier: 4, label: "Specialty", term: specialty } } : {} });
+    plan.id = id;
+    plan.enrollments.Self.rates["NP Active"].Biweekly = premium;
+    return plan;
+  };
+  const na = { raw: "Not applicable", type: "not_applicable" };
+  const data = { terms: [], periodsPerYear: { Biweekly: 26 }, plans: [mk("A", 100, coins(0.3)), mk("B", 50, na), mk("C", 120, coins(0.3))] };
+  const rows = E.compare(data, inputs({}, { specialty: 1 }), CATALOG);
+  const byId = Object.fromEntries(rows.map((r) => [r.plan.id, r]));
+  assert.equal(byId.B.result.group, "insufficient");
+  assert.deepEqual([byId.A.rank, byId.B.rank, byId.C.rank], [1, null, 2]);
+  assert.equal(byId.B.rankMin, null);
 });
 
 test("household size used for limits matches the preset household factor", () => {

@@ -1,6 +1,8 @@
 // Browser smoke test: opens dist HTML from file://, checks for errors, CSP violations and
 // network requests, and drives the main flow. Usage: node tests/smoke.mjs [screenshotDir]
 import { createRequire } from "node:module";
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 const require = createRequire(import.meta.url);
@@ -105,6 +107,33 @@ if (!(await p2.isChecked("#in-split")) || (await p2.inputValue("#use-specialist-
 await p2.selectOption("#in-enrollment", "Self");
 if (await p2.isVisible("#split-controls")) fail("split toggle should be hidden for Self");
 if ((await p2.inputValue("#use-specialist")) !== "27") fail("Self should show the household total");
+// Every plan has a specialty-drug cost, so specialty fills must not leave any plan unranked.
+await p2.fill("#rx-specialty", "12");
+await p2.dispatchEvent("#rx-specialty", "input");
+await p2.dispatchEvent("#rx-specialty", "change");
+if (await p2.locator("#results .callout.bad").count()) fail("unexpected insufficient-data warning with complete data");
+// Insufficient data: a copy of the page with no specialty tier for FEP Blue Focus. That plan must
+// be flagged above the results and listed last, not ranked.
+const html = fs.readFileSync(file, "utf8");
+const m = html.match(/(<script type="application\/json" id="fehb-data">)([\s\S]*?)(<\/script>)/);
+if (!m) fail("data block not found");
+const gap = JSON.parse(m[2]);
+for (const pl of gap.plans) if (pl.id.startsWith("13::")) delete pl.benefits.in.rx.specialty;
+const gapFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "fehb-smoke-")), "gap.html");
+fs.writeFileSync(gapFile, html.replace(m[0], () => m[1] + JSON.stringify(gap).replace(/</g, "\\u003c") + m[3]));
+const p3 = await browser.newPage();
+p3.on("pageerror", (e) => errors.push("p3: " + e.message));
+await p3.goto(pathToFileURL(gapFile).href + new URL(href).hash);
+await p3.check("#ack");
+await p3.selectOption("#in-enrollment", "Self");
+await p3.fill("#rx-specialty", "12");
+await p3.dispatchEvent("#rx-specialty", "input");
+await p3.dispatchEvent("#rx-specialty", "change");
+const notice = await p3.locator("#results .callout.bad").textContent().catch(() => "");
+if (!/insufficient data/.test(notice) || !/specialty drugs/.test(notice)) fail("no insufficient-data warning above the results: " + notice);
+const totals = await p3.$$eval("table.results tbody td.strong", (tds) => tds.map((t) => t.innerText));
+if (/Not ranked/.test(totals[0]) || !/Not ranked/.test(totals[totals.length - 1])) fail("unranked plans should be listed last");
+console.log("insufficient data:", notice.split(".")[0], "| last row:", totals[totals.length - 1].replace(/\n/g, " "));
 // CSV export
 const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#btn-csv")]);
 console.log("CSV download:", dl.suggestedFilename());

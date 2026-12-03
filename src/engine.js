@@ -10,7 +10,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
-  const ENGINE_VERSION = "1.3.0";
+  const ENGINE_VERSION = "1.4.1";
 
   // Must match TERM_DEFAULTS in pipeline/build_data.py.
   const TERM_DEFAULTS = {
@@ -378,7 +378,7 @@
       if (!fills.some((n) => n > 0)) continue;
       const entry = b.rx[r.key];
       const t = entry ? term(data, entry.term) : null;
-      process(r.key, r.label, entry ? "Tier " + entry.tier + " " + entry.label : "", t, fills, (inputs.rxCost[r.key] || 0) * factor, 1, true);
+      process(r.key, r.label, entry ? (entry.tier == null ? entry.label : "Tier " + entry.tier + " " + entry.label) : "", t, fills, (inputs.rxCost[r.key] || 0) * factor, 1, true);
     }
 
     if (visitRulesApplied && people > 1 && !persons) {
@@ -450,15 +450,21 @@
       }
       rows.push(row);
     }
-    // Rank stability: rank by total at 0.5x, 1x and 1.5x allowed charges.
+    // Rank stability: rank by total at 0.5x, 1x and 1.5x allowed charges. Plans with unresolved terms
+    // ("insufficient") leave those costs out of their totals, so they are not ranked (rank null).
+    const ranked = rows.filter((r) => r.result.group !== "insufficient");
     const rankBy = (getter) => {
-      const sorted = rows.slice().sort((a, b) => getter(a) - getter(b));
+      const sorted = ranked.slice().sort((a, b) => getter(a) - getter(b));
       const m = new Map();
       sorted.forEach((r, i) => m.set(r.plan.id, i + 1));
       return m;
     };
     const r1 = rankBy((r) => r.result.total), r0 = rankBy((r) => r.rangeLow), r2 = rankBy((r) => r.rangeHigh);
     for (const row of rows) {
+      if (row.result.group === "insufficient") {
+        row.rank = row.rankMin = row.rankMax = null;
+        continue;
+      }
       const ranks = [r0.get(row.plan.id), r1.get(row.plan.id), r2.get(row.plan.id)];
       row.rank = r1.get(row.plan.id);
       row.rankMin = Math.min(...ranks);

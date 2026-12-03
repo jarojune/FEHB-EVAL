@@ -255,6 +255,19 @@ class OverrideTests(unittest.TestCase):
         self.assertTrue(any("planYear must be 2026" in e for e in errors), errors)
 
 
+class RangeTests(unittest.TestCase):
+    def test_copay_range_uses_high_end_and_stays_low_confidence(self):
+        t = parse_term("$35 Copayment", "Copays range from $0-$75 depending on the service. "
+                       "Please see the FEHBP CareFirst BlueChoice Brochure for additional details.")
+        self.assertEqual((t["type"], t["amount"], t["confidence"]), ("copay", 75.0, "low"))
+        self.assertEqual(len(t["notes"]), 1, t["notes"])
+        self.assertIn("high end", t["notes"][0])
+
+    def test_mixed_range_keeps_main_value(self):
+        t = parse_term("$0 Copayment", "Services range from $0 to 20%")
+        self.assertEqual((t["type"], t["amount"], t["confidence"]), ("copay", 0.0, "low"))
+
+
 class LabXrayTests(unittest.TestCase):
     """One workbook column covers lab tests and X-rays; the details may price them differently."""
 

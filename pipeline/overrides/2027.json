@@ -1746,6 +1746,654 @@
       "reviewed": "2026-12-03",
       "reviewer": "Claude Code (AI-assisted)",
       "note": "Surgical procedures: nothing after the deductible, except 20% of our allowance for physician services in an outpatient hospital or ambulatory surgery center. The estimate's outpatient surgery is at a facility, so the surgeon costs 20% after the deductible."
+    },
+    {
+      "planId": "B6::bluevalueplus",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "labs",
+      "expect": {
+        "raw": "$50 Copayment",
+        "details": "Copays range from $30-$50 depending on the service. Please see the FEHBP CareFirst BlueChoice Brochure for additional details."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 30
+      },
+      "citation": {
+        "document": "2027 CareFirst BlueChoice brochure (RI 73-718)",
+        "page": "37",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-718.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Blue Value Plus, office or freestanding setting, in-network: labs $30 copay (X-rays and other diagnostic services $50). The workbook's range ($30-$50) covers both."
+    },
+    {
+      "planId": "B6::bluevalueplus",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "xray",
+      "expect": {
+        "raw": "$50 Copayment",
+        "details": "Copays range from $30-$50 depending on the service. Please see the FEHBP CareFirst BlueChoice Brochure for additional details."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 50
+      },
+      "citation": {
+        "document": "2027 CareFirst BlueChoice brochure (RI 73-718)",
+        "page": "37",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-718.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Blue Value Plus, office or freestanding setting, in-network: X-rays and other diagnostic services $50 copay (labs $30)."
+    },
+    {
+      "planId": "B6::hdhp",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "labs",
+      "expect": {
+        "raw": "$35 Copayment",
+        "details": "Copays range from $0-$75 depending on the service. Please see the FEHBP CareFirst BlueChoice Brochure for additional details. $1,750/$3,500 Calendar Year Deductible"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 CareFirst BlueChoice brochure (RI 73-718)",
+        "page": "116",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-718.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "HDHP, office or freestanding setting, in-network: labs: deductible, then no copay."
+    },
+    {
+      "planId": "B6::hdhp",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "xray",
+      "expect": {
+        "raw": "$35 Copayment",
+        "details": "Copays range from $0-$75 depending on the service. Please see the FEHBP CareFirst BlueChoice Brochure for additional details. $1,750/$3,500 Calendar Year Deductible"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 35,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 CareFirst BlueChoice brochure (RI 73-718)",
+        "page": "116",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-718.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "HDHP, office or freestanding setting, in-network: X-rays and other diagnostic services: deductible, then $35."
+    },
+    {
+      "planId": "B6::hdhp",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., CT scans, MRIs, PET Scans)",
+      "expect": {
+        "raw": "$75 Copayment",
+        "details": "Copays range from $75-$125 depending on the service. Please see the FEHBP CareFirst BlueChoice Brochure for additional details. $1,750/$3,500 Calendar Year Deductible"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 75,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 CareFirst BlueChoice brochure (RI 73-718)",
+        "page": "116",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-718.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "HDHP specialty imaging (MRI, MRA, PET, CT), in-network: deductible, then $75. The workbook's range ($75-$125) is not in the brochure's in-network column."
+    },
+    {
+      "planId": "89::high",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "labs",
+      "expect": {
+        "raw": "$1 Copayment",
+        "details": "Services range from $0 to $1. $0 copay for services rendered in SALUS facility."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 1
+      },
+      "citation": {
+        "document": "2027 Triple-S Salud brochure (RI 73-016)",
+        "page": "27",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-016.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Network: $1.00 per laboratory test; $0 at SALUS Clinics (not assumed)."
+    },
+    {
+      "planId": "89::high",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "xray",
+      "expect": {
+        "raw": "$1 Copayment",
+        "details": "Services range from $0 to $1. $0 copay for services rendered in SALUS facility."
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 Triple-S Salud brochure (RI 73-016)",
+        "page": "27",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-016.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Network: nothing for X-rays and ultrasounds. The 20% in the workbook's range applies to sleep studies and some cardiovascular tests."
+    },
+    {
+      "planId": "89::high",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., CT scans, MRIs, PET Scans)",
+      "expect": {
+        "raw": "$0 Copayment",
+        "details": "Services range from $0 to 20%"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 Triple-S Salud brochure (RI 73-016)",
+        "page": "27",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-016.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Network: nothing for CT, MRI and MRA. The 20% in the workbook's range applies to sleep studies and some cardiovascular tests."
+    },
+    {
+      "planId": "87::highoption",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "labs",
+      "expect": {
+        "raw": "$0 Copayment",
+        "details": "Deductible may or may not apply; coinsurance applies to eligible charge"
+      },
+      "term": {
+        "type": "nothing"
+      },
+      "citation": {
+        "document": "2027 HMSA Plan brochure (RI 73-010)",
+        "page": "33",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-010.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High Option, Plan provider: nothing for blood tests, urinalysis and pathology."
+    },
+    {
+      "planId": "87::highoption",
+      "network": "in",
+      "field": "Diagnostic Tests or Procedures (e.g., Blood Tests, X-rays, Urinalysis, Ultrasounds)",
+      "service": "xray",
+      "expect": {
+        "raw": "$0 Copayment",
+        "details": "Deductible may or may not apply; coinsurance applies to eligible charge"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.2,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 HMSA Plan brochure (RI 73-010)",
+        "page": "33",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-010.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High Option, Plan provider: 20% of eligible charges for X-rays and ultrasounds. High Option has no deductible."
+    },
+    {
+      "planId": "QQ::saver",
+      "network": "in",
+      "field": "Rx generic",
+      "expect": {
+        "raw": "Preferred Generic - $5 Copayment"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 5,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 Aetna Open Access and Aetna Saver Plans brochure (RI 73-052)",
+        "page": "124",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-052.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$5 per preferred generic formulary drug. The Saver Option deductible applies to all benefits in Section 5(f) (page 120)."
+    },
+    {
+      "planId": "QQ::saver",
+      "network": "in",
+      "field": "Rx preferredBrand",
+      "expect": {
+        "raw": "Preferred Brand - 50% Coinsurance"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.5,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 Aetna Open Access and Aetna Saver Plans brochure (RI 73-052)",
+        "page": "124",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-052.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "50% per preferred brand formulary drug. The Saver Option deductible applies to all benefits in Section 5(f) (page 120)."
+    },
+    {
+      "planId": "QQ::saver",
+      "network": "in",
+      "field": "Rx specialty",
+      "expect": {
+        "raw": ""
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.5,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 Aetna Open Access and Aetna Saver Plans brochure (RI 73-052)",
+        "page": "124",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-052.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "The workbook lists no specialty tier. Specialty drugs from a network specialty pharmacy cost the formulary tier's share: $5 for a preferred generic, 50% for a preferred brand (used here; no maximum is stated). The Saver Option deductible applies to all benefits in Section 5(f) (page 120)."
+    },
+    {
+      "planId": "QQ::saver",
+      "network": "in",
+      "field": "Rx nonPreferred",
+      "expect": {
+        "raw": ""
+      },
+      "term": {
+        "type": "all"
+      },
+      "citation": {
+        "document": "2027 Aetna Open Access and Aetna Saver Plans brochure (RI 73-052)",
+        "page": "120",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-052.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "The workbook lists no non-preferred tier. The High Value formulary is closed: drugs not on it are not covered unless a medical exception is approved, so a non-preferred fill is modeled at its full cost."
+    },
+    {
+      "planId": "Z2::aetnaadvantage",
+      "network": "in",
+      "field": "Rx generic",
+      "expect": {
+        "raw": "Preferred Generic - $10 Copayment"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 10,
+        "deductible": "waived",
+        "sepDeductible": {
+          "amount": 1000,
+          "key": "rx"
+        }
+      },
+      "citation": {
+        "document": "2027 Aetna Advantage brochure (RI 73-906)",
+        "page": "83",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-906.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$10 per preferred generic formulary drug. A separate calendar year prescription drug deductible ($1,000 Self Only; $2,000 Self Plus One or Self and Family) is met before Plan benefits are paid (page 82); it is modeled at the Self Only amount for every enrollment."
+    },
+    {
+      "planId": "Z2::aetnaadvantage",
+      "network": "in",
+      "field": "Rx preferredBrand",
+      "expect": {
+        "raw": "Preferred Brand - 45% Coinsurance"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.45,
+        "deductible": "waived",
+        "sepDeductible": {
+          "amount": 1000,
+          "key": "rx"
+        }
+      },
+      "citation": {
+        "document": "2027 Aetna Advantage brochure (RI 73-906)",
+        "page": "83",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-906.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "45% per preferred brand formulary drug. A separate calendar year prescription drug deductible ($1,000 Self Only; $2,000 Self Plus One or Self and Family) is met before Plan benefits are paid (page 82); it is modeled at the Self Only amount for every enrollment."
+    },
+    {
+      "planId": "Z2::aetnaadvantage",
+      "network": "in",
+      "field": "Rx specialty",
+      "expect": {
+        "raw": ""
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.45,
+        "deductible": "waived",
+        "sepDeductible": {
+          "amount": 1000,
+          "key": "rx"
+        }
+      },
+      "citation": {
+        "document": "2027 Aetna Advantage brochure (RI 73-906)",
+        "page": "86",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-906.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "The workbook lists no specialty tier. Specialty drugs from a network specialty pharmacy cost $10 per preferred generic or 45% per preferred brand formulary drug (used here; no maximum is stated). A separate calendar year prescription drug deductible ($1,000 Self Only; $2,000 Self Plus One or Self and Family) is met before Plan benefits are paid (page 82); it is modeled at the Self Only amount for every enrollment."
+    },
+    {
+      "planId": "Z2::aetnaadvantage",
+      "network": "in",
+      "field": "Rx nonPreferred",
+      "expect": {
+        "raw": ""
+      },
+      "term": {
+        "type": "all"
+      },
+      "citation": {
+        "document": "2027 Aetna Advantage brochure (RI 73-906)",
+        "page": "82",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-906.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "The workbook lists no non-preferred tier. The High Value formulary is closed: drugs not on it are not covered unless a medical exception is approved, so a non-preferred fill is modeled at its full cost."
+    },
+    {
+      "planId": "47::consumerdrivenoption",
+      "network": "in",
+      "field": "Rx specialty",
+      "expect": {
+        "raw": ""
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.25,
+        "minPerUnit": 15,
+        "maxPerUnit": 200,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 APWU Health Plan brochure (RI 71-004)",
+        "page": "120",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-004.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "The workbook lists no specialty tier. Specialty drugs must come from Optum Rx Specialty Pharmacy and use the regular tiers: Tier 1 and Tier 2 cost 25% (minimum $15, maximum $200 per 30-day fill), Tier 3 costs 40% (minimum $15, maximum $300). The estimate uses Tier 1 and Tier 2. The deductible applies to all benefits in Section 5(f) (page 119)."
+    },
+    {
+      "planId": "13::fepbluefocus",
+      "network": "in",
+      "field": "Rx specialty",
+      "expect": {
+        "raw": ""
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.4,
+        "maxPerUnit": 600,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Blue Cross and Blue Shield Service Benefit Plan FEP Blue Focus brochure (RI 71-017)",
+        "page": "86",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-017.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "The workbook lists no specialty tier. Tier 3 preferred specialty drugs (generic and brand-name) from a Preferred retail pharmacy or the Specialty Drug Pharmacy Program cost 40% of the Plan allowance, up to $600 per 30-day fill, with no deductible."
+    },
+    {
+      "planId": "25::elevateoption",
+      "network": "in",
+      "field": "Rx specialty",
+      "expect": {
+        "raw": ""
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.5,
+        "maxPerUnit": 500,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 G.E.H.A Indemnity Benefit Plan brochure (RI 71-018)",
+        "page": "85",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-018.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "The workbook lists no specialty tier. Generic and preferred specialty drugs from CVS Specialty Pharmacy cost 50% of the Plan allowance, up to $500 per 30-day fill; non-preferred specialty drugs are not covered. No calendar year deductible applies to the prescription benefit."
+    },
+    {
+      "planId": "NM::highoption",
+      "network": "in",
+      "field": "Rx specialty",
+      "expect": {
+        "raw": ""
+      },
+      "term": {
+        "type": "copay",
+        "amount": 35
+      },
+      "citation": {
+        "document": "2027 Health Plan of Nevada brochure (RI 73-129)",
+        "page": "57",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-129.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "The workbook lists no specialty tier. Specialty drugs from a designated specialty pharmacy cost the applicable tier copay ($7, $35, $55 or $100 per 30-day fill). The estimate uses Tier 2 ($35), the preferred brand-name tier, matching how this tool treats a preferred specialty tier."
+    },
+    {
+      "planId": "JP::highoption",
+      "network": "in",
+      "field": "Rx specialty",
+      "expect": {
+        "raw": ""
+      },
+      "term": {
+        "type": "copay",
+        "amount": 150
+      },
+      "citation": {
+        "document": "2027 MD-Individual Practice Association brochure (RI 73-100)",
+        "page": "61",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-100.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "The workbook lists no specialty tier. Specialty drugs from the designated specialty pharmacy have their own copays per 30-day fill: Tier 1 $25, Tier 2 $150, Tier 3 $350, Tier 4 $500. The specialty estimate uses Tier 2, the preferred brand-name tier, matching how this tool treats a preferred specialty tier."
+    },
+    {
+      "planId": "V4::hdhp",
+      "network": "in",
+      "field": "Rx specialty",
+      "expect": {
+        "raw": ""
+      },
+      "term": {
+        "type": "copay",
+        "amount": 150,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 UnitedHealthcare Insurance Company brochure (RI 73-891)",
+        "page": "76",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-891.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "The workbook lists no specialty tier. Specialty drugs from the designated specialty pharmacy have their own copays per 30-day fill: Tier 1 $25, Tier 2 $150, Tier 3 $350, Tier 4 $500. The specialty estimate uses Tier 2, the preferred brand-name tier, matching how this tool treats a preferred specialty tier. HDHP: the calendar year deductible applies first."
+    },
+    {
+      "planId": "LR::highoption",
+      "network": "in",
+      "field": "Rx specialty",
+      "expect": {
+        "raw": ""
+      },
+      "term": {
+        "type": "copay",
+        "amount": 150
+      },
+      "citation": {
+        "document": "2027 UnitedHealthcare Insurance Company brochure (RI 73-890)",
+        "page": "60",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-890.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "The workbook lists no specialty tier. Specialty drugs from the designated specialty pharmacy have their own copays per 30-day fill: Tier 1 $25, Tier 2 $150, Tier 3 $350, Tier 4 $500. The specialty estimate uses Tier 2, the preferred brand-name tier, matching how this tool treats a preferred specialty tier."
+    },
+    {
+      "planId": "AS::highoption",
+      "network": "in",
+      "field": "Rx specialty",
+      "expect": {
+        "raw": ""
+      },
+      "term": {
+        "type": "copay",
+        "amount": 150,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 UnitedHealthcare Insurance Company brochure (RI 73-905)",
+        "page": "64",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-905.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "The workbook lists no specialty tier. Specialty drugs from the designated specialty pharmacy have their own copays per 30-day fill: Tier 1 $25, Tier 2 $150, Tier 3 $350, Tier 4 $500. The specialty estimate uses Tier 2, the preferred brand-name tier, matching how this tool treats a preferred specialty tier. Pharmacy-benefit drugs are not subject to the medical deductible, and the pharmacy deductible does not apply to specialty medications."
+    },
+    {
+      "planId": "43::ffsplanwithaposoption",
+      "network": "in",
+      "field": "Rx generic",
+      "expect": {
+        "raw": "Generic - 20% Coinsurance"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.2,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 Panama Canal Area Benefit Plan brochure (RI 72-004)",
+        "page": "65",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/72-004.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Generic drugs cost 20% of charges after the calendar year deductible."
+    },
+    {
+      "planId": "43::ffsplanwithaposoption",
+      "network": "in",
+      "field": "Rx preferredBrand",
+      "expect": {
+        "raw": "Preferred Brand - 30% Coinsurance"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.3,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 Panama Canal Area Benefit Plan brochure (RI 72-004)",
+        "page": "65",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/72-004.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Brand-name drugs cost 30% of charges after the calendar year deductible (page 65); the plan has no separate non-preferred or specialty tier."
+    },
+    {
+      "planId": "43::ffsplanwithaposoption",
+      "network": "in",
+      "field": "Rx nonPreferred",
+      "expect": {
+        "raw": ""
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.3,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 Panama Canal Area Benefit Plan brochure (RI 72-004)",
+        "page": "65",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/72-004.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "The workbook lists no non-preferred tier. Brand-name drugs cost 30% of charges after the calendar year deductible (page 65); the plan has no separate non-preferred or specialty tier."
+    },
+    {
+      "planId": "43::ffsplanwithaposoption",
+      "network": "in",
+      "field": "Rx specialty",
+      "expect": {
+        "raw": ""
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.3,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 Panama Canal Area Benefit Plan brochure (RI 72-004)",
+        "page": "65",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/72-004.pdf"
+      },
+      "reviewed": "2026-12-03",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "The workbook lists no specialty tier. Specialty drugs need prior approval (page 64). Brand-name drugs cost 30% of charges after the calendar year deductible (page 65); the plan has no separate non-preferred or specialty tier."
     }
   ],
   "familyLimits": [
