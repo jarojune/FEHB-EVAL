@@ -294,5 +294,54 @@ class FamilyLimitTests(unittest.TestCase):
         self.assertTrue(any("duplicate" in e for e in errors), errors)
 
 
+def _amount(**kw):
+    e = {"planId": "UX::basicoption", "network": "in", "enrollmentType": "Self", "field": "oopMax",
+         "expect": {"raw": "$6,000"}, "value": 6500,
+         "citation": {"document": "2027 Example brochure (RI 73-000)", "page": "23"}, "reviewed": "2026-12-03",
+         "note": "Basic Option Self Only maximum is $6,500."}
+    e.update(kw)
+    return e
+
+
+class AmountCorrectionTests(unittest.TestCase):
+    def load(self, entries):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "2027.json"), "w") as f:
+                json.dump({"planYear": 2027, "overrides": [], "amounts": entries}, f)
+            return ovr.load_amounts(d, 2027)
+
+    def test_valid_correction_applies(self):
+        entries, errors = self.load([_amount()])
+        self.assertEqual(errors, [])
+        errs = []
+        out = ovr.apply_amount(parse_money_field("$6,000"), entries[0], errs)
+        self.assertEqual(errs, [])
+        self.assertEqual((out["value"], out["status"], out["raw"]), (6500, "amount", "$6,000"))
+        self.assertEqual(out["override"]["citation"], "2027 Example brochure (RI 73-000), page 23")
+
+    def test_stale_correction_is_an_error_and_not_applied(self):
+        entries, _ = self.load([_amount()])
+        errs = []
+        fld = parse_money_field("$6,250")
+        self.assertIs(ovr.apply_amount(fld, entries[0], errs), fld)
+        self.assertTrue(errs and "no longer matches" in errs[0])
+
+    def test_invalid_entries_are_rejected(self):
+        bad = [
+            _amount(planId="A", field="copay"),
+            _amount(planId="B", enrollmentType="Family"),
+            _amount(planId="C", network="both"),
+            _amount(planId="D", value=-5),
+            _amount(planId="E", expect={"raw": "$1", "details": ""}),
+            _amount(planId="F", citation={"page": "1"}),
+            _amount(planId="G", extra=True),
+        ]
+        _, errors = self.load(bad)
+        for i in range(1, len(bad) + 1):
+            self.assertTrue(any(e.startswith(f"amount #{i} ") for e in errors), (i, errors))
+        _, errors = self.load([_amount(), _amount()])
+        self.assertTrue(any("duplicate" in e for e in errors), errors)
+
+
 if __name__ == "__main__":
     unittest.main()

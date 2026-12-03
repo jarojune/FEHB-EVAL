@@ -64,6 +64,34 @@ Term fields:
 | `plusCopay` | `{"amount": 200, "perDay": true, "capPerAdmission": 1000}`: a copay paid in addition to coinsurance. |
 | `sepDeductible` | `{"amount": 500, "key": "hospital"}`: a separate deductible pool shared by all terms with the same key. |
 
+## Deductibles, out-of-pocket maximums and account amounts (`amounts`)
+
+When the workbook gives one of these amounts wrongly for a plan, add an object to `amounts` in the same file:
+
+```json
+{
+  "planId": "UX::basicoption",
+  "network": "in",
+  "enrollmentType": "Self",
+  "field": "oopMax",
+  "expect": { "raw": "$6,000" },
+  "value": 6500,
+  "citation": { "document": "2027 Medical Mutual of Ohio brochure (RI 73-017)", "page": "23", "url": "https://www.opm.gov/.../73-017.pdf" },
+  "reviewed": "2026-12-03",
+  "reviewer": "Your name",
+  "note": "Basic Option out-of-pocket maximum is $6,500 for Self Only. The workbook's $6,000 is the Standard Option's amount."
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `enrollmentType` | `Self`, `Self Plus One` or `Self & Family` |
+| `field` | `deductible`, `oopMax`, `rxOopMax` or `accountAmount` |
+| `expect` | The workbook's text for the amount, copied exactly (e.g. `"$6,000"`). If OPM changes it, the build stops. |
+| `value` | The brochure's amount in dollars |
+
+The detail view labels the amount "Corrected from brochure" and shows the workbook's value. A corrected Self Only amount is also the per-person limit for family enrollments (methodology §3.2), so no `familyLimits` entry is needed for it.
+
 ## Family deductibles and out-of-pocket maximums (`familyLimits`)
 
 For Self Plus One and Self and Family, the engine assumes each deductible and out-of-pocket maximum is **embedded**: no one person pays more than the plan's Self Only amount (methodology §3.2). When a brochure says otherwise, add an object to `familyLimits` in the same file:
@@ -86,7 +114,7 @@ For Self Plus One and Self and Family, the engine assumes each deductible and ou
 | `network` | `in`, `out` or `both` |
 | `limit` | `deductible`, `oopMax` or `rxOopMax` |
 | `mode` | `aggregate` (only the family amount; one person may pay all of it) or `embedded` |
-| `perPerson` | Optional, with `embedded` only: the brochure's per-person amount, when it differs from the workbook's Self Only amount |
+| `perPerson` | Optional, with `embedded` only: the brochure's per-person amount, when it differs from the plan's Self Only amount. If the Self Only amount itself is wrong, correct it with `amounts` instead. |
 
 Typical aggregate wording: "There is no individual deductible with family coverage", "The family deductible can be satisfied by one or more family members" (with no per-person amount), or "The full Self Plus One or Self and Family deductible must be satisfied". Wording such as "$350 per person ($700 per Self Plus One or Self and Family enrollment)" or "Once an individual meets the Self Only deductible…" is embedded and needs no entry.
 

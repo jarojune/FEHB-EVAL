@@ -588,6 +588,12 @@
       o.url ? [" · ", h("a", { href: o.url, rel: "noopener noreferrer", target: "_blank" }, "open brochure")] : null);
   }
 
+  /** A deductible, OOP maximum or account amount corrected from the brochure: badge, workbook value and citation. */
+  function amountBadge(f) {
+    if (!f || !f.override) return null;
+    return [overrideBadge(f.override), h("span", { class: "sub" }, "The source workbook lists " + (f.raw || "nothing") + ".")];
+  }
+
   /** How a family deductible or out-of-pocket maximum applies to each person (methodology §3.2). */
   function familyNote(l) {
     if (!l || l.mode === "self" || l.family === null) return null;
@@ -639,10 +645,10 @@
       h("div", { class: "table-scroll" }, breakdownTable(r)),
       h("h3", null, "Deductible, limits and account (" + state.enrollmentType + ", in-network)"),
       h("dl", { class: "facts" },
-        h("dt", null, "Deductible"), h("dd", null, fmtField(fin.deductible), familyNote(res.limits && res.limits.deductible)),
-        h("dt", null, "Out-of-pocket maximum"), h("dd", null, fmtField(fin.oopMax), familyNote(res.limits && res.limits.oopMax)),
-        h("dt", null, "Prescription out-of-pocket maximum"), h("dd", null, fmtField(fin.rxOopMax) + " — treated as " + fin.rxOopMode + (fin.rxOopDetails ? " (" + fin.rxOopDetails + ")" : "")),
-        h("dt", null, "Account"), h("dd", null, p.benefits.in.accountType ? p.benefits.in.accountType + ": " + fmtField(fin.accountAmount) : "None"),
+        h("dt", null, "Deductible"), h("dd", null, fmtField(fin.deductible), amountBadge(fin.deductible), familyNote(res.limits && res.limits.deductible)),
+        h("dt", null, "Out-of-pocket maximum"), h("dd", null, fmtField(fin.oopMax), amountBadge(fin.oopMax), familyNote(res.limits && res.limits.oopMax)),
+        h("dt", null, "Prescription out-of-pocket maximum"), h("dd", null, fmtField(fin.rxOopMax) + " — treated as " + fin.rxOopMode + (fin.rxOopDetails ? " (" + fin.rxOopDetails + ")" : ""), amountBadge(fin.rxOopMax)),
+        h("dt", null, "Account"), h("dd", null, p.benefits.in.accountType ? p.benefits.in.accountType + ": " + fmtField(fin.accountAmount) : "None", amountBadge(fin.accountAmount)),
         h("dt", null, "Worst case (premium + limits − account)"), h("dd", null, res.worstCase === null ? "Not bounded by available data" : money2(res.worstCase))),
     );
     if (res.byPerson) {

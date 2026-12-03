@@ -407,6 +407,9 @@ test("generated data: brochure family rules reach the engine", () => {
   assert.equal(lims.deductible.perPerson, null);
   assert.equal(lims.oopMax.mode, "embedded");
   assert.equal(lims.oopMax.perPerson, plan.benefits.in.financial.Self.oopMax.value);
+  // UX Basic: the Self Only maximum is corrected from the brochure, and the per-person limit follows it.
   const ux = DATA.plans.find((p) => p.id === "UX::basicoption");
+  assert.equal(ux.benefits.in.financial.Self.oopMax.value, 6500);
+  assert.match(ux.benefits.in.financial.Self.oopMax.override.citation, /RI 73-017\), page 23/);
   assert.equal(E.familyLimits(ux.benefits.in, "Self Plus One").oopMax.perPerson, 6500);
 });

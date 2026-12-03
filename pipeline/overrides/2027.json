@@ -1,6 +1,6 @@
 {
   "planYear": 2027,
-  "about": "Reviewed corrections to benefit terms parsed from the OPM workbooks. See docs/overrides.md. Each entry's expect block must match the workbook text exactly; the build fails if it does not. familyLimits records plans whose brochure says a family deductible or out-of-pocket maximum is not embedded at the Self Only amount (see docs/overrides.md).",
+  "about": "Reviewed corrections to benefit terms parsed from the OPM workbooks. See docs/overrides.md. Each entry's expect block must match the workbook text exactly; the build fails if it does not. familyLimits records plans whose brochure says a family deductible or out-of-pocket maximum is not embedded at the Self Only amount (see docs/overrides.md). amounts corrects a deductible, out-of-pocket maximum or account amount that the workbook gives wrongly.",
   "overrides": [
     {
       "planId": "44::high",
@@ -323,21 +323,26 @@
       "reviewed": "2026-12-03",
       "reviewer": "Claude Code (AI-assisted); page numbers confirmed by maintainer",
       "note": "Consumer Driven Option: Traditional Health Coverage begins after covered expenses total $4,400 for Self Plus One or Self and Family (the combination of expenses paid from the Personal Care Account and the net deductible). No individual limit is stated."
-    },
+    }
+  ],
+  "amounts": [
     {
       "planId": "UX::basicoption",
       "network": "in",
-      "limit": "oopMax",
-      "mode": "embedded",
-      "perPerson": 6500,
+      "enrollmentType": "Self",
+      "field": "oopMax",
+      "expect": {
+        "raw": "$6,000"
+      },
+      "value": 6500,
       "citation": {
         "document": "2027 Medical Mutual of Ohio brochure (RI 73-017)",
         "page": "23",
         "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-017.pdf"
       },
       "reviewed": "2026-12-03",
-      "reviewer": "Claude Code (AI-assisted); page numbers confirmed by maintainer",
-      "note": "Basic Option: out-of-pocket maximum is \"$6,500 for Self Only, or $13,000 for Self Plus One or Self and Family enrollment\". The workbook's Self Only amount ($6,000) is the Standard Option's, so the brochure's $6,500 is used as the per-person limit."
+      "reviewer": "Claude Code (AI-assisted); page number and amount confirmed by maintainer",
+      "note": "Basic Option out-of-pocket maximum is \"$6,500 for Self Only, or $13,000 for Self Plus One or Self and Family enrollment\". The workbook's $6,000 is the Standard Option's Self Only amount."
     }
   ]
 }
