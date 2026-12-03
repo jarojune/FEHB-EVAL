@@ -571,7 +571,11 @@ Premium annualization, copay, coinsurance with deductible, explicit waiver, HDHP
 
 Opens the built file from `file://` in Chromium and checks: no console errors or CSP violations, no network requests, eligibility status, results, detail dialog, side-by-side comparison, share-link round trip, CSV download, and no horizontal scroll at phone width.
 
-### 17.6 Manual acceptance
+### 17.6 Continuous integration
+
+`.github/workflows/ci.yml` runs `scripts/ci-check.sh` on every push and pull request. The script rebuilds from the workbooks and fails if the committed `dist/`, `generated/` or `reports/` files differ from the rebuild. The build date comes from `FEHB_BUILD_DATE`, set to the committed date, so an up-to-date rebuild is byte-for-byte identical. The script then runs all parser, engine, golden and browser smoke tests. Every run publishes the parser-exceptions and validation reports as artifacts.
+
+### 17.7 Manual acceptance
 
 Open with the network disconnected in current Chrome, Edge, Firefox and Safari; print; keyboard-only and screen-reader pass.
 
@@ -625,7 +629,8 @@ Location filtering with conditional ZIP; enrollment and premium selection; deduc
 ### Phase 3: Hardening — *partly done*
 
 Done: CSV/JSON export, scenario import, share link, local save/clear, print layout, CSP, engine and golden tests, browser smoke test.
-Remaining (tracked as GitHub issues): cited allowed-charge table; manual review of parser exceptions with an override file; KX contribution verification; accessibility audit; cross-browser test; CI.
+CI (build up-to-date check plus all tests on every push) is also done.
+Remaining (tracked as GitHub issues): cited allowed-charge table; manual review of parser exceptions with an override file; KX contribution verification; accessibility audit; cross-browser test.
 
 ### Phase 4: Extended model
 

@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install Playwright and Chromium
+        # Installed outside the repo so no package.json/lockfile is needed; NODE_PATH lets tests/smoke.mjs find it.
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-save --no-audit --no-fund playwright@1.63.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+
+      - name: Build and test
+        env:
+          SMOKE_SHOTS: ${{ runner.temp }}/smoke-shots
+        run: scripts/ci-check.sh
+
+      - name: Upload parser exceptions and validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: data-reports
+          path: |
+            reports/parser-exceptions.csv
+            reports/data-validation-report.json
+          if-no-files-found: warn
+
+      - name: Upload smoke-test screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-screenshots
+          path: ${{ runner.temp }}/smoke-shots
+          if-no-files-found: ignore
