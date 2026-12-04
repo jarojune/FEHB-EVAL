@@ -2765,6 +2765,48 @@
       "reviewed": "2026-12-04",
       "reviewer": "Claude Code (AI-assisted)",
       "note": "Standard Option: surgical procedures cost nothing; the 10% after the deductible applies only to procedures in a specialist's office."
+    },
+    {
+      "planId": "B6::bluevalueplus",
+      "network": "in",
+      "field": "Other Outpatient Surgery Costs",
+      "expect": {
+        "raw": "$50 Copayment"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 150,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 CareFirst BlueChoice brochure (RI 73-718)",
+        "page": "72",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-718.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Blue Value Plus: $150 copay at a freestanding or ambulatory surgical center; at an outpatient hospital (surgical), the $250 facility deductible, then $200. Lower-cost site assumed (methodology §7.1). The workbook's $50 is the specialist's professional copay."
+    },
+    {
+      "planId": "2G::standardoption",
+      "network": "in",
+      "field": "Other Outpatient Surgery Costs",
+      "expect": {
+        "raw": "$50 Copayment"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 100,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 CareFirst BlueChoice brochure (RI 73-718)",
+        "page": "72",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-718.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard BlueChoice: $100 copay at a freestanding or ambulatory surgical center; at an outpatient hospital (surgical), the $250 facility deductible, then $150. Lower-cost site assumed (methodology §7.1). The workbook's $50 is the specialist's professional copay."
     }
   ],
   "familyLimits": [
