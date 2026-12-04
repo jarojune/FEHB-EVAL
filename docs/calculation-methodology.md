@@ -138,6 +138,8 @@ Drug corrections follow these rules:
 
 A separate facility or hospital deductible is paid before the coinsurance of every term that shares it, and is likewise modeled at its Self Only amount. For example, CareFirst Standard BlueChoice and Blue Value Plus charge a $250 facility deductible before their hospital admission and maternity hospital coinsurance. When a workbook lists the same facility copay for the hospital and the surgeon, the brochure decides which one charges it (Western Health Advantage: the $500 per admission is the facility's; surgeons cost nothing).
 
+A visit limit stated per condition (for example Kaiser Washington's 60 combined therapy visits per condition per year, or Kaiser Mid-Atlantic's 30 per therapy) is applied per person per year, since the estimate has no conditions; a person treated for two conditions may have more covered visits. A limit stated as a time window (Capital Health Plan covers therapy for the 62 consecutive days after it begins) is noted but not applied.
+
 Childbirth (§8.2) is one unit covering prenatal care through delivery: the facility share is the hospital stay and the professional share is prenatal care plus the delivery. Maternity corrections follow these rules:
 
 - A copay per prenatal visit with a maximum per pregnancy uses the maximum, because a routine pregnancy has more visits than it takes to reach it (Presbyterian High $150, Standard $300).
