@@ -75,6 +75,22 @@ await page.click("#detail-close");
 const boxes = page.locator("table.results tbody input[type=checkbox]");
 await boxes.nth(0).check(); await boxes.nth(1).check();
 if (!(await page.isVisible("#compare-section"))) fail("compare section hidden");
+// Print report: beforeprint fills #print-report; print media shows only the report.
+await page.evaluate(() => window.dispatchEvent(new Event("beforeprint")));
+const rep = await page.evaluate(() => {
+  const r = document.getElementById("print-report");
+  return { h1: r.querySelector("h1")?.textContent, summaryRows: r.querySelectorAll("table.summary tbody tr").length,
+    plans: r.querySelectorAll("section.report-plan h3").length, sideBySide: [...r.querySelectorAll("h2")].some((e) => e.textContent === "Side by side"),
+    text: r.textContent };
+});
+if (!/plan cost comparison/.test(rep.h1 || "")) fail("print report header missing");
+if (rep.summaryRows < 2 || rep.plans !== 2 || !rep.sideBySide) fail("print report incomplete: " + JSON.stringify({ ...rep, text: undefined }));
+if (/\[object |undefined|NaN|null/.test(rep.text)) fail("print report has placeholder text");
+await page.emulateMedia({ media: "print" });
+if (!(await page.isVisible("#print-report")) || (await page.isVisible("#results"))) fail("print media should show only the report");
+if (shots) await page.pdf({ path: path.join(shots, "report.pdf"), format: "Letter" });
+await page.emulateMedia({ media: "screen" });
+if (await page.isVisible("#print-report")) fail("print report visible on screen");
 // Split by person (issue #4): heavy Self & Family preset spread evenly, then all on Person 1.
 if (!(await page.isVisible("#split-controls"))) fail("split toggle hidden for Self & Family");
 await page.check("#in-split");

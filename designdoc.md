@@ -548,7 +548,7 @@ Target WCAG 2.2 AA and Section 508:
 - Visible focus indicators; color never carries meaning alone (confidence groups also have text).
 - Light and dark color schemes.
 - Layout works at phone width with no horizontal page scroll; wide tables scroll inside their own region.
-- Print layout hides controls.
+- Print produces a structured report instead of the screen: header with data, methodology, engine and assumption versions; the scenario (location, enrollment, use counts, fills); the results summary table; the side-by-side table when 2+ plans are ticked; a cost breakdown, limits and assumptions for each ticked plan (up to 10) or else the 3 lowest-cost ranked plans; and definitions with source files. It is built on `beforeprint`, so browser File > Print gives the same report.
 
 ---
 

@@ -743,6 +743,140 @@
     wrap.append(h("div", { class: "table-scroll" }, t));
   }
 
+  // ------------------------------------------------------------------ printable report
+  // A structured report built just before printing (Print button or the browser's own print command).
+  // It is hidden on screen; print styles show only it.
+  const REPORT_DETAIL_MAX = 10;
+
+  function locationText() {
+    const loc = state.location;
+    if (!loc.state) return "Not chosen";
+    const counties = DATA.states[loc.state] ? DATA.states[loc.state].counties : {};
+    const county = loc.county === "other" ? "County not listed (statewide and nationwide plans)" : counties[loc.county] ? counties[loc.county] + " County" : "County not chosen";
+    return [(STATE_NAMES[loc.state] || loc.state), county, loc.zip ? "ZIP " + loc.zip : null].filter(Boolean).join(" · ");
+  }
+
+  function reportTable(caption, head, body, opts) {
+    return h("table", { class: "report-table" + (opts && opts.cls ? " " + opts.cls : "") },
+      caption ? h("caption", null, caption) : null,
+      h("thead", null, h("tr", null, head.map(([label, num]) => h("th", { scope: "col", class: num ? "num" : null }, label)))),
+      h("tbody", null, body));
+  }
+
+  function reportScenario() {
+    const persons = splitActive() ? activePersons() : null;
+    const personHead = persons ? persons.map((_, i) => [PERSON_LABELS[i], true]) : [];
+    const facts = h("dl", { class: "facts" },
+      h("dt", null, "Location"), h("dd", null, locationText()),
+      h("dt", null, "Enrollment"), h("dd", null, state.enrollmentType),
+      h("dt", null, "Premium category"), h("dd", null, RATE_LABELS[state.rateCategory] || state.rateCategory),
+      h("dt", null, "Pay frequency"), h("dd", null, FREQ_LABELS[state.frequency] || state.frequency),
+      h("dt", null, "Starting point"), h("dd", null, (() => { const pr = activePreset(state.enrollmentType); return pr === "clear" ? "No use entered" : pr ? "“" + pr[0].toUpperCase() + pr.slice(1) + "” preset" : "Custom counts"; })()));
+    const svc = A.SERVICES.filter((x) => (state.use[x.key] || 0) > 0).map((x) => h("tr", null,
+      h("th", { scope: "row" }, x.label),
+      persons ? persons.map((pp) => h("td", { class: "num" }, String(pp.use[x.key] || 0))) : null,
+      h("td", { class: "num" }, String(state.use[x.key])),
+      h("td", { class: "num" }, money2(state.allowed[x.key]) + " per " + x.unit),
+      h("td", { class: "num" }, x.days ? String(state.days[x.key]) : "—")));
+    const rx = A.RX.filter((x) => (state.rx[x.key] || 0) > 0).map((x) => h("tr", null,
+      h("th", { scope: "row" }, x.label),
+      persons ? persons.map((pp) => h("td", { class: "num" }, String(pp.rx[x.key] || 0))) : null,
+      h("td", { class: "num" }, String(state.rx[x.key])),
+      h("td", { class: "num" }, money2(state.rxCost[x.key]) + " per fill")));
+    return [
+      h("h2", null, "Your scenario"), facts,
+      svc.length ? reportTable("Health care use for the year", [["Service"], ...personHead, [persons ? "Household" : "Count", true], ["Assumed allowed charge", true], ["Days", true]], svc)
+        : h("p", null, "No health care visits or services entered."),
+      rx.length ? reportTable("Prescription fills for the year", [["Drug category"], ...personHead, [persons ? "Household" : "Fills", true], ["Assumed cost", true]], rx)
+        : h("p", null, "No prescription fills entered."),
+    ];
+  }
+
+  function reportSummary(list) {
+    const body = list.map((r) => {
+      const res = r.result;
+      return h("tr", { class: "grp-" + res.group },
+        h("td", { class: "num" }, r.rank === null ? "—" : String(r.rank)),
+        h("th", { scope: "row" }, r.plan.carrierName + " — " + r.plan.optionName,
+          h("span", { class: "sub" }, ["Code " + res.premium.enrollmentCode, r.plan.networkType, r.plan.optionType, r.availability.status === "maybe" ? "may be available" : null].filter(Boolean).join(" · "))),
+        h("td", { class: "num" }, money(res.premium.annual)),
+        h("td", { class: "num" }, money(res.medical + res.rx)),
+        h("td", { class: "num" }, res.hsaCredit ? "−" + money(res.hsaCredit) : res.hraCredit ? "−" + money(res.hraCredit) : "—"),
+        h("td", { class: "num strong" }, r.rank === null ? money(res.total) + "+" : money(res.total)),
+        h("td", { class: "num" }, money(r.rangeLow) + " – " + money(r.rangeHigh)),
+        h("td", { class: "num" }, res.worstCase === null ? "Not bounded" : money(res.worstCase)),
+        h("td", null, GROUP_LABELS[res.group]));
+    });
+    const sortCol = COLUMNS.find((c) => c.key === state.sort.key);
+    const f = state.filters;
+    const filters = [f.network ? "network type " + f.network : null, f.optionType ? "plan type " + f.optionType : null, f.hideInsufficient ? "plans with insufficient data hidden" : null].filter(Boolean);
+    return [
+      h("h2", null, "Results"),
+      h("p", null, list.length + " of " + rows.length + " plan options shown" + (filters.length ? " (filtered: " + filters.join(", ") + ")" : "") +
+        ", sorted by " + (sortCol ? sortCol.label.toLowerCase() : "net estimate") + (state.sort.dir > 0 ? ", ascending" : ", descending") + ". Lower is better."),
+      reportTable(null, [["Rank", true], ["Plan"], ["Premium", true], ["Medical + drugs", true], ["Account", true], ["Net estimate", true], ["If charges ±50%", true], ["Worst case", true], ["Confidence"]], body, { cls: "summary" }),
+      list.some((r) => r.rank === null) ? h("p", { class: "callout bad" }, "Plans marked “—” are not ranked: the source data has no usable benefit for something in your scenario, so their totals (shown with “+”) leave that cost out.") : null,
+    ];
+  }
+
+  function reportPlan(r) {
+    const p = r.plan, res = r.result;
+    const fin = p.benefits.in.financial[state.enrollmentType];
+    const fmtField = (f) => (f.status === "amount" ? money2(f.value) : f.status === "na" ? "Not applicable" : f.status === "missing" ? "Not listed" : f.raw);
+    const list = (title, items) => items.length ? [h("h4", null, title), h("ul", null, items.map((x) => h("li", null, x)))] : [];
+    return h("section", { class: "report-plan" },
+      h("h3", null, p.carrierName + " — " + p.optionName),
+      h("p", { class: "muted" }, [r.rank === null ? "Not ranked" : "Rank #" + r.rank, "Enrollment code " + res.premium.enrollmentCode, p.brochureNumber ? "Brochure " + p.brochureNumber : null, p.networkType, p.optionType].filter(Boolean).join(" · ")),
+      h("dl", { class: "facts" },
+        h("dt", null, "Deductible"), h("dd", null, fmtField(fin.deductible)),
+        h("dt", null, "Out-of-pocket maximum"), h("dd", null, fmtField(fin.oopMax)),
+        h("dt", null, "Prescription out-of-pocket maximum"), h("dd", null, fmtField(fin.rxOopMax) + " (" + fin.rxOopMode + ")"),
+        h("dt", null, "Account"), h("dd", null, p.benefits.in.accountType ? p.benefits.in.accountType + ": " + fmtField(fin.accountAmount) : "None"),
+        h("dt", null, "Worst case"), h("dd", null, res.worstCase === null ? "Not bounded by available data" : money2(res.worstCase))),
+      breakdownTable(r),
+      list("Unresolved terms (not included in the total)", res.unresolved),
+      list("Low-confidence terms", res.lowConfidence),
+      list("Assumptions used", res.assumptions));
+  }
+
+  function buildReport() {
+    const out = clear($("print-report"));
+    const m = DATA.meta;
+    const now = new Date();
+    out.append(
+      h("header", { class: "report-head" },
+        h("h1", null, "FEHB " + m.planYear + " plan cost comparison"),
+        h("p", { class: "muted" }, "Prepared " + now.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }) +
+          " · Data built " + m.buildDate + " · Methodology " + m.methodologyVersion + " · Engine " + E.ENGINE_VERSION + " · Assumptions " + A.ASSUMPTIONS_VERSION),
+        h("p", { class: "report-note" }, "Estimates of your yearly cost (your share of premiums plus out-of-pocket costs), not quotes. In-network benefits only; provider networks, formularies and Medicare are not checked. The official plan brochure controls.")),
+      ...reportScenario());
+    if (!state.acknowledged || !state.location.state || !rows.length) {
+      out.append(h("p", { class: "callout" }, !state.acknowledged ? "Accept the notice at the top of the page to include results." :
+        !state.location.state ? "Choose a state or territory to include results." : "No plans are available for this location and enrollment."));
+      return;
+    }
+    const list = sortedRows();
+    out.append(...reportSummary(list).filter(Boolean));
+    const sel = list.filter((r) => state.selected.has(r.plan.id));
+    const detail = (sel.length ? sel : list.filter((r) => r.rank !== null).slice(0, 3)).slice(0, REPORT_DETAIL_MAX);
+    if (sel.length >= 2) {
+      const cmp = $("compare").querySelector("table");
+      if (cmp) out.append(h("h2", { class: "page-break" }, "Side by side"), cmp.cloneNode(true));
+    }
+    out.append(h("h2", { class: sel.length >= 2 ? null : "page-break" }, "Plan details"),
+      h("p", null, sel.length ? (sel.length > REPORT_DETAIL_MAX ? "The first " + REPORT_DETAIL_MAX + " of the " + sel.length + " plans you selected." : "The plans you selected for comparison.")
+        : "The " + detail.length + " lowest-cost ranked plans. Tick plans in the results to choose which ones appear here."),
+      ...detail.map(reportPlan));
+    out.append(h("section", { class: "report-plan" },
+      h("h2", null, "How to read this report"),
+      h("ul", null,
+        h("li", null, "Net estimate = annual premium + estimated medical and drug costs − plan account credit (HSA deposit, or HRA up to your modeled costs)."),
+        h("li", null, "“If charges ±50%” recalculates with every assumed allowed charge halved and increased by half."),
+        h("li", null, "Worst case = annual premium + out-of-pocket maximum (plus a separate prescription maximum) − account credit."),
+        h("li", null, "Confidence: “Relies on assumptions” means at least one benefit term or rule was interpreted; the plan details list them.")),
+      h("p", { class: "muted" }, "Source data: " + m.sources.map((x) => x.file).join(", ") + " (public-use files from the U.S. Office of Personnel Management). This tool is not affiliated with or endorsed by OPM or any carrier.")));
+  }
+
   // ------------------------------------------------------------------ export / import / storage
   function download(name, type, text) {
     try {
@@ -868,6 +1002,7 @@
     $("btn-csv").addEventListener("click", exportCsv);
     $("btn-json").addEventListener("click", exportJson);
     $("btn-print").addEventListener("click", () => window.print());
+    window.addEventListener("beforeprint", buildReport);
     $("btn-link").addEventListener("click", copyLink);
     $("btn-import").addEventListener("click", () => $("file-import").click());
     $("file-import").addEventListener("change", (e) => { importFile(e.target.files[0]); e.target.value = ""; });
