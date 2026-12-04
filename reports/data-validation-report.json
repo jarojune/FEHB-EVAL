@@ -19,7 +19,7 @@
       "Non-Preferred Brand": 134,
       "Injectable Drugs": 10
     },
-    "overridesApplied": 114,
+    "overridesApplied": 129,
     "familyLimitRules": 5,
     "fipsZeroPadded": 1151,
     "partialCountyRows": 148,
@@ -33,10 +33,10 @@
     "2G::standardoption: county 51059 listed as both countywide and partial; countywide takes precedence",
     "FL::prosper: county 06059 listed as both countywide and partial; countywide takes precedence"
   ],
-  "parserExceptionCount": 222,
+  "parserExceptionCount": 212,
   "parserExceptionsByConfidence": {
-    "low": 222
+    "low": 212
   },
-  "overridesApplied": 114,
+  "overridesApplied": 129,
   "familyLimitRules": 5
 }
