@@ -93,6 +93,24 @@ When the workbook gives one of these amounts wrongly for a plan, add an object t
 
 The detail view labels the amount "Corrected from brochure" and shows the workbook's value. A corrected Self Only amount is also the per-person limit for family enrollments (methodology §3.2), so no `familyLimits` entry is needed for it.
 
+## Prescription out-of-pocket maximum: combined or separate (`rxOopModes`)
+
+The build infers whether a plan's prescription out-of-pocket maximum is part of its medical maximum (**combined**) or a second limit on top of it (**separate**): equal amounts or combining words mean combined, anything else separate (methodology §3, "Out-of-pocket maximum"). Equal amounts can still be two limits, so when the brochure says which, add an object to `rxOopModes`:
+
+```json
+{
+  "planId": "JK::highoption",
+  "network": "in",
+  "mode": "separate",
+  "citation": { "document": "2027 TakeCare Insurance Company brochure (RI 73-776)", "page": "24", "url": "https://www.opm.gov/.../73-776.pdf" },
+  "reviewed": "2026-12-04",
+  "reviewer": "Your name",
+  "note": "\"Separately, your in-network prescription drug out-of-pocket maximum is $2,000 for Self Only.\""
+}
+```
+
+It applies to every enrollment type. `mode` is `combined` or `separate`. If an amount itself is wrong, correct it with `amounts`. The detail view shows the citation next to the prescription maximum.
+
 ## Family deductibles and out-of-pocket maximums (`familyLimits`)
 
 For Self Plus One and Self and Family, the engine assumes each deductible and out-of-pocket maximum is **embedded**: no one person pays more than the plan's Self Only amount (methodology §3.2). When a brochure says otherwise, add an object to `familyLimits` in the same file:

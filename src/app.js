@@ -667,7 +667,7 @@
       h("dl", { class: "facts" },
         h("dt", null, "Deductible"), h("dd", null, fmtField(fin.deductible), amountBadge(fin.deductible), familyNote(res.limits && res.limits.deductible)),
         h("dt", null, "Out-of-pocket maximum"), h("dd", null, fmtField(fin.oopMax), amountBadge(fin.oopMax), familyNote(res.limits && res.limits.oopMax)),
-        h("dt", null, "Prescription out-of-pocket maximum"), h("dd", null, fmtField(fin.rxOopMax) + " — treated as " + fin.rxOopMode + (fin.rxOopDetails ? " (" + fin.rxOopDetails + ")" : ""), amountBadge(fin.rxOopMax)),
+        h("dt", null, "Prescription out-of-pocket maximum"), h("dd", null, fmtField(fin.rxOopMax) + " — treated as " + fin.rxOopMode + (fin.rxOopDetails ? " (" + fin.rxOopDetails + ")" : ""), amountBadge(fin.rxOopMax), overrideBadge(fin.rxOopRule)),
         h("dt", null, "Account"), h("dd", null, p.benefits.in.accountType ? p.benefits.in.accountType + ": " + fmtField(fin.accountAmount) : "None", amountBadge(fin.accountAmount)),
         h("dt", null, "Worst case (premium + limits − account)"), h("dd", null, res.worstCase === null ? "Not bounded by available data" : money2(res.worstCase))),
     );

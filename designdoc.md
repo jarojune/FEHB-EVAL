@@ -273,7 +273,7 @@ The normalized 2027 data is about 1.6 MB uncompressed (about 160 KB gzipped); th
     "Self": {
       deductible:    { value: 1000, status: "amount", raw: "$1,000" },   // status: amount | na ("Not applicable"/"None") | missing | unparsed
       oopMax:        { ... }, rxOopMax: { ... },
-      rxOopMode: "combined",               // combined | separate (inferred, §12.6)
+      rxOopMode: "combined",               // combined | separate (inferred or reviewed, §12.6)
       rxOopConfidence: "high", rxOopDetails: "",
       accountAmount: { ... }, netDeductible: { ... },
       accountFlag: "..."                   // present only when flagged for review
@@ -459,6 +459,7 @@ In-network, the full allowed charge is charged, outside the OOP maximum, and the
 - No in-network OOP maximum → spending is not capped, and the worst case is "Not bounded by available data".
 - Prescription maximum blank, or equal to the medical maximum, or described as combined/included → **combined**.
 - Prescription maximum different from the medical maximum with no combining language → **separate** accumulator, flagged low confidence.
+- A reviewed brochure rule (`rxOopModes` in the overrides file) replaces either inference.
 
 ### 12.7 Plan accounts
 
