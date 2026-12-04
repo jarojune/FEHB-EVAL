@@ -125,6 +125,59 @@ def load(overrides_dir: str, year: int) -> tuple[list[dict], list[str]]:
     return entries, errors
 
 
+# ---- prescription out-of-pocket maximum: combined or separate -----------------------------
+# Whether a plan's prescription out-of-pocket maximum is part of its medical one (combined) or a
+# second, separate limit. The build infers this from the workbook; an entry records the brochure.
+RX_OOP_MODES = ("combined", "separate")
+RX_OOP_REQUIRED = ("planId", "network", "mode", "citation", "reviewed", "note")
+
+
+def load_rx_oop_modes(overrides_dir: str, year: int) -> tuple[list[dict], list[str]]:
+    """Read and validate ``rxOopModes`` from the override file. Returns (entries, errors)."""
+    path = os.path.join(overrides_dir, f"{year}.json")
+    if not os.path.exists(path):
+        return [], []
+    with open(path, encoding="utf-8") as f:
+        doc = json.load(f)
+    errors = []
+    seen = set()
+    entries = doc.get("rxOopModes", [])
+    for i, o in enumerate(entries):
+        where = f"Rx OOP mode #{i + 1} ({o.get('planId')}, {o.get('network')})"
+        missing = [k for k in RX_OOP_REQUIRED if k not in o]
+        if missing:
+            errors.append(f"{where}: missing {', '.join(missing)}")
+            continue
+        extra = set(o) - set(RX_OOP_REQUIRED) - {"reviewer"}
+        if extra:
+            errors.append(f"{where}: unexpected keys {', '.join(sorted(extra))}")
+        if o["network"] not in ("in", "out"):
+            errors.append(f"{where}: network must be 'in' or 'out'")
+        if o["mode"] not in RX_OOP_MODES:
+            errors.append(f"{where}: mode must be 'combined' or 'separate'")
+        key = (o["planId"], o["network"])
+        if key in seen:
+            errors.append(f"{where}: duplicate entry for this plan and network")
+        seen.add(key)
+        c = o["citation"]
+        if not isinstance(c, dict) or not c.get("document") or not c.get("page"):
+            errors.append(f"{where}: citation needs a document and page")
+        if not DATE_RX.match(str(o["reviewed"])):
+            errors.append(f"{where}: reviewed must be a YYYY-MM-DD date")
+        if "reviewer" in o and not str(o["reviewer"]).strip():
+            errors.append(f"{where}: reviewer, if given, must not be empty")
+        if not str(o["note"]).strip():
+            errors.append(f"{where}: note must explain the rule")
+    return entries, errors
+
+
+def rx_oop_rule(o: dict) -> dict:
+    """The compact rule stored with each enrollment type's financials."""
+    c = o["citation"]
+    return {"note": o["note"], "citation": c["document"] + ", page " + str(c["page"]),
+            "url": c.get("url", ""), "reviewed": o["reviewed"]}
+
+
 # ---- family limits -------------------------------------------------------------------
 # How a Self Plus One or Self and Family deductible or out-of-pocket maximum applies to each person.
 # The default (no entry) is "embedded": no one person pays more than the Self Only amount, and the

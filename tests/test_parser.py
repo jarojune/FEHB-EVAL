@@ -407,6 +407,42 @@ class FamilyLimitTests(unittest.TestCase):
         self.assertTrue(any("duplicate" in e for e in errors), errors)
 
 
+def _rx_mode(**kw):
+    e = {"planId": "JK::highoption", "network": "in", "mode": "separate",
+         "citation": {"document": "2027 Example brochure (RI 73-000)", "page": "24"}, "reviewed": "2026-12-04",
+         "note": "Separately, your in-network prescription drug out-of-pocket maximum is $2,000."}
+    e.update(kw)
+    return e
+
+
+class RxOopModeTests(unittest.TestCase):
+    def load(self, entries):
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "2027.json"), "w") as f:
+                json.dump({"planYear": 2027, "overrides": [], "rxOopModes": entries}, f)
+            return ovr.load_rx_oop_modes(d, 2027)
+
+    def test_valid_entry(self):
+        entries, errors = self.load([_rx_mode(), _rx_mode(planId="A8::standard", mode="combined")])
+        self.assertEqual(errors, [])
+        self.assertEqual(ovr.rx_oop_rule(entries[0])["citation"], "2027 Example brochure (RI 73-000), page 24")
+
+    def test_invalid_entries_are_rejected(self):
+        bad = [
+            _rx_mode(planId="A", mode="embedded"),
+            _rx_mode(planId="B", network="both"),
+            _rx_mode(planId="C", citation={"document": "x"}),
+            _rx_mode(planId="D", reviewed="Dec 4"),
+            _rx_mode(planId="E", extra=1),
+            _rx_mode(planId="F", note=" "),
+        ]
+        _, errors = self.load(bad)
+        for i in range(1, len(bad) + 1):
+            self.assertTrue(any(e.startswith(f"Rx OOP mode #{i} ") for e in errors), (i, errors))
+        _, errors = self.load([_rx_mode(), _rx_mode(mode="combined")])
+        self.assertTrue(any("duplicate" in e for e in errors), errors)
+
+
 def _amount(**kw):
     e = {"planId": "UX::basicoption", "network": "in", "enrollmentType": "Self", "field": "oopMax",
          "expect": {"raw": "$6,000"}, "value": 6500,

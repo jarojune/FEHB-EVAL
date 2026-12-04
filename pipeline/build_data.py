@@ -35,7 +35,7 @@ except ImportError:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCHEMA_VERSION = "1.0.0"
-METHODOLOGY_VERSION = "1.6.0"
+METHODOLOGY_VERSION = "1.7.0"
 
 ENROLLMENT_TYPES = ["Self", "Self Plus One", "Self & Family"]
 FREQUENCY_PERIODS = {"Biweekly": 26, "Every Four weeks": 13, "Semi-Monthly": 24, "Monthly": 12}
@@ -351,6 +351,11 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
         report.error(e)
     amt_index = {} if amt_errors else {(o["planId"], o["network"], o["enrollmentType"], o["field"]): o for o in amt_entries}
     amt_used = set()
+    rxm_entries, rxm_errors = ovr.load_rx_oop_modes(OVERRIDES_DIR, year)
+    for e in rxm_errors:
+        report.error(e)
+    rxm_index = {} if rxm_errors else {(o["planId"], o["network"]): o for o in rxm_entries}
+    rxm_used = set()
 
     def corrected_amount(pid, side, et, field, fld):
         """Apply a reviewed brochure correction to a deductible, OOP maximum or account amount."""
@@ -427,6 +432,10 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
                     rx_conf = "low"
             elif rxo["status"] == "unparsed":
                 rx_conf = "low"
+            rxm = rxm_index.get((pid, side))
+            if rxm is not None:
+                rx_mode, rx_conf = rxm["mode"], "high"
+                rxm_used.add((pid, side))
             fin = {
                 "deductible": ded,
                 "oopMax": oop,
@@ -437,6 +446,8 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
                 "accountAmount": acct_amt,
                 "netDeductible": net_ded,
             }
+            if rxm is not None:
+                fin["rxOopRule"] = ovr.rx_oop_rule(rxm)
             b["financial"][et] = fin
             for label, fld in (("deductible", ded), ("out-of-pocket maximum", oop), ("account contribution", acct_amt)):
                 if fld["status"] == "unparsed":
@@ -510,6 +521,15 @@ def build(year: int, data_dir: str, out_dir: str, reports_dir: str) -> int:
     for key in set(ovr_index) - ovr_used:
         report.error(f"Override for {key[0]} {key[1]} '{key[2]}'" + (f" [{key[3]}]" if key[3] else "")
                      + " matches no benefit term (check the plan ID and field name)")
+    for key in set(rxm_index) - rxm_used:
+        report.error(f"Rx OOP mode for {key[0]} {key[1]} matches no plan (check the plan ID)")
+    for o in rxm_entries if not rxm_errors else []:
+        if (o["planId"], o["network"]) in rxm_used:
+            report.overrides.append({"planId": o["planId"], "network": o["network"], "field": "Rx OOP max (all enrollment types)",
+                                     "raw": "", "details": "", "citation": ovr.rx_oop_rule(o)["citation"],
+                                     "reviewed": o["reviewed"], "reviewer": o.get("reviewer", ""),
+                                     "note": o["mode"] + ": " + o["note"]})
+    report.counts["rxOopModeRules"] = len(rxm_used)
     for key in set(amt_index) - amt_used:
         report.error(f"Amount correction for {key[0]} {key[1]} {key[2]} '{key[3]}' matches no plan (check the plan ID)")
     report.counts["overridesApplied"] = len(report.overrides)
@@ -749,6 +769,7 @@ def finish(report: Report, reports_dir: str, data, year, out_dir=None) -> int:
         "parserExceptionsByConfidence": dict(Counter(e["confidence"] for e in report.exceptions)),
         "overridesApplied": report.counts.get("overridesApplied", 0),
         "familyLimitRules": report.counts.get("familyLimitRules", 0),
+        "rxOopModeRules": report.counts.get("rxOopModeRules", 0),
     }
     with open(os.path.join(reports_dir, "data-validation-report.json"), "w") as f:
         json.dump(rep, f, indent=2)
@@ -770,7 +791,7 @@ def finish(report: Report, reports_dir: str, data, year, out_dir=None) -> int:
             json.dump({**data, "terms": table, "plans": plans}, f, separators=(",", ":"), ensure_ascii=False)
     print(f"Validation: {rep['status']}  errors={len(report.errors)}  warnings={len(report.warnings)}  "
           f"parser exceptions={len(report.exceptions)}  overrides applied={rep['overridesApplied']}  "
-          f"family limit rules={rep['familyLimitRules']}")
+          f"family limit rules={rep['familyLimitRules']}  Rx OOP mode rules={rep['rxOopModeRules']}")
     for e in report.errors[:20]:
         print("  ERROR:", e)
     return 0 if not report.errors else 1

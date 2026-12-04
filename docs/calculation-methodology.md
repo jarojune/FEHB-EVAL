@@ -1,6 +1,6 @@
 # Calculation Methodology
 
-**Methodology version:** 1.6.0 · **Engine:** `src/engine.js` 1.4.1 · **Assumptions:** `src/assumptions.js` 2027.3
+**Methodology version:** 1.7.0 · **Engine:** `src/engine.js` 1.4.1 · **Assumptions:** `src/assumptions.js` 2027.3
 
 This document states exactly how the comparator turns source data and user inputs into numbers. Section numbers in brackets refer to `designdoc.md`.
 
@@ -63,7 +63,7 @@ Rules 3–7 are assumptions and are listed in each plan's breakdown. How the ded
 
 ### Out-of-pocket maximum
 
-The enrollment-type in-network OOP maximum caps covered spending (per person as in §3.2). The prescription maximum is treated as **combined** with the medical maximum when it is blank, equal to the medical maximum, or described as combined/included; otherwise as a **separate** accumulator (flagged low confidence). With no OOP maximum, spending is uncapped and the worst case is "Not bounded by available data".
+The enrollment-type in-network OOP maximum caps covered spending (per person as in §3.2). The prescription maximum is treated as **combined** with the medical maximum when it is blank, equal to the medical maximum, or described as combined/included; otherwise as a **separate** accumulator (flagged low confidence). A reviewed brochure rule (`rxOopModes`, docs/overrides.md) replaces the inference. In 2027 rules cover 8 plan options: Calvo's SelectCare High and Standard (B4), TakeCare High, Standard and HDHP (JK, KX) and Capital Health Plan High (EA) have separate prescription maximums, even where the amounts equal the medical ones. Baylor Scott & White Standard (A8, P8) has one combined maximum of $6,000 Self Only; the workbook lists the Basic Option's $7,000 medical maximum for it, corrected under `amounts`. With no OOP maximum, spending is uncapped and the worst case is "Not bounded by available data".
 
 ### 3.2 Per-person (embedded) deductibles and out-of-pocket maximums
 

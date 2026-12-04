@@ -2899,6 +2899,220 @@
       "reviewed": "2026-12-03",
       "reviewer": "Claude Code (AI-assisted); page number and amount confirmed by maintainer",
       "note": "Basic Option out-of-pocket maximum is \"$6,500 for Self Only, or $13,000 for Self Plus One or Self and Family enrollment\". The workbook's $6,000 is the Standard Option's Self Only amount."
+    },
+    {
+      "planId": "A8::standard",
+      "network": "in",
+      "enrollmentType": "Self",
+      "field": "oopMax",
+      "expect": {
+        "raw": "$7,000"
+      },
+      "value": 6000,
+      "citation": {
+        "document": "2027 Baylor Scott & White Health Plan brochure (RI 73-881)",
+        "page": "25",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-881.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option out-of-pocket maximum: $6,000 Self Only, $12,000 Self Plus One or Self and Family. The workbook's $7,000 and $14,000 are the Basic Option's amounts."
+    },
+    {
+      "planId": "A8::standard",
+      "network": "in",
+      "enrollmentType": "Self Plus One",
+      "field": "oopMax",
+      "expect": {
+        "raw": "$14,000"
+      },
+      "value": 12000,
+      "citation": {
+        "document": "2027 Baylor Scott & White Health Plan brochure (RI 73-881)",
+        "page": "25",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-881.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option out-of-pocket maximum: $6,000 Self Only, $12,000 Self Plus One or Self and Family. The workbook's $7,000 and $14,000 are the Basic Option's amounts."
+    },
+    {
+      "planId": "A8::standard",
+      "network": "in",
+      "enrollmentType": "Self & Family",
+      "field": "oopMax",
+      "expect": {
+        "raw": "$14,000"
+      },
+      "value": 12000,
+      "citation": {
+        "document": "2027 Baylor Scott & White Health Plan brochure (RI 73-881)",
+        "page": "25",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-881.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option out-of-pocket maximum: $6,000 Self Only, $12,000 Self Plus One or Self and Family. The workbook's $7,000 and $14,000 are the Basic Option's amounts."
+    },
+    {
+      "planId": "P8::standard",
+      "network": "in",
+      "enrollmentType": "Self",
+      "field": "oopMax",
+      "expect": {
+        "raw": "$7,000"
+      },
+      "value": 6000,
+      "citation": {
+        "document": "2027 Baylor Scott & White Health Plan brochure (RI 73-881)",
+        "page": "25",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-881.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option out-of-pocket maximum: $6,000 Self Only, $12,000 Self Plus One or Self and Family. The workbook's $7,000 and $14,000 are the Basic Option's amounts."
+    },
+    {
+      "planId": "P8::standard",
+      "network": "in",
+      "enrollmentType": "Self Plus One",
+      "field": "oopMax",
+      "expect": {
+        "raw": "$14,000"
+      },
+      "value": 12000,
+      "citation": {
+        "document": "2027 Baylor Scott & White Health Plan brochure (RI 73-881)",
+        "page": "25",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-881.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option out-of-pocket maximum: $6,000 Self Only, $12,000 Self Plus One or Self and Family. The workbook's $7,000 and $14,000 are the Basic Option's amounts."
+    },
+    {
+      "planId": "P8::standard",
+      "network": "in",
+      "enrollmentType": "Self & Family",
+      "field": "oopMax",
+      "expect": {
+        "raw": "$14,000"
+      },
+      "value": 12000,
+      "citation": {
+        "document": "2027 Baylor Scott & White Health Plan brochure (RI 73-881)",
+        "page": "25",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-881.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option out-of-pocket maximum: $6,000 Self Only, $12,000 Self Plus One or Self and Family. The workbook's $7,000 and $14,000 are the Basic Option's amounts."
+    }
+  ],
+  "rxOopModes": [
+    {
+      "planId": "A8::standard",
+      "network": "in",
+      "mode": "combined",
+      "citation": {
+        "document": "2027 Baylor Scott & White Health Plan brochure (RI 73-881)",
+        "page": "25",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-881.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "One out-of-pocket maximum covers the deductible and eligible coinsurance and copayments, prescriptions included; the workbook's $6,000 prescription maximum is that same limit."
+    },
+    {
+      "planId": "P8::standard",
+      "network": "in",
+      "mode": "combined",
+      "citation": {
+        "document": "2027 Baylor Scott & White Health Plan brochure (RI 73-881)",
+        "page": "25",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-881.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "One out-of-pocket maximum covers the deductible and eligible coinsurance and copayments, prescriptions included; the workbook's $6,000 prescription maximum is that same limit."
+    },
+    {
+      "planId": "B4::high",
+      "network": "in",
+      "mode": "separate",
+      "citation": {
+        "document": "2027 Calvo's SelectCare brochure (RI 73-874)",
+        "page": "15",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-874.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High and Standard Options have a separate in-network out-of-pocket maximum for prescription drugs ($2,000 Self Only, $4,000 Self Plus One or Self and Family), even where it equals the medical amount."
+    },
+    {
+      "planId": "B4::standard",
+      "network": "in",
+      "mode": "separate",
+      "citation": {
+        "document": "2027 Calvo's SelectCare brochure (RI 73-874)",
+        "page": "26",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-874.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "A separate out-of-pocket maximum for prescription drugs at in-network pharmacies: $2,000 Self Only, $2,000 per person for Self Plus One, $4,000 per family."
+    },
+    {
+      "planId": "EA::high",
+      "network": "in",
+      "mode": "separate",
+      "citation": {
+        "document": "2027 Capital Health Plan brochure (RI 73-197)",
+        "page": "26",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-197.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Separate medical ($3,500 Self Only) and pharmacy ($4,600 Self Only, $8,700 Self Plus One or Self and Family) out-of-pocket maximums."
+    },
+    {
+      "planId": "JK::highoption",
+      "network": "in",
+      "mode": "separate",
+      "citation": {
+        "document": "2027 TakeCare Insurance Company brochure (RI 73-776)",
+        "page": "24",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-776.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High Option: \"Separately, your in-network prescription drug out-of-pocket maximum is\" $2,000 Self Only, $4,000 Self Plus One, $6,000 Self and Family, in addition to the medical out-of-pocket maximum. The workbook's equal amounts read as one combined limit."
+    },
+    {
+      "planId": "JK::standardoption",
+      "network": "in",
+      "mode": "separate",
+      "citation": {
+        "document": "2027 TakeCare Insurance Company brochure (RI 73-776)",
+        "page": "24",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-776.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option: \"Separately, your in-network prescription drug out-of-pocket maximum is\" $3,000 Self Only, $6,000 Self Plus One or Self and Family, in addition to the medical out-of-pocket maximum. The workbook's equal amounts read as one combined limit."
+    },
+    {
+      "planId": "KX::hdhpoption",
+      "network": "in",
+      "mode": "separate",
+      "citation": {
+        "document": "2027 TakeCare Insurance Company brochure (RI 73-776)",
+        "page": "24",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-776.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "HDHP Option: \"Separately, your in-network prescription drug out-of-pocket maximum is\" $3,000 Self Only, $6,000 Self Plus One or Self and Family, in addition to the medical out-of-pocket maximum. The workbook's equal amounts read as one combined limit."
     }
   ]
 }
