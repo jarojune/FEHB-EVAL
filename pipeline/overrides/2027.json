@@ -2463,6 +2463,308 @@
       "reviewed": "2026-12-03",
       "reviewer": "Claude Code (AI-assisted)",
       "note": "Tier 3 drugs at a network retail pharmacy cost 40% of charge, with a minimum of $15 and a maximum of $300 per 30-day fill. The deductible applies to all benefits in Section 5(f) (page 119). Network retail amounts are used; home delivery has a $10 minimum."
+    },
+    {
+      "planId": "B6::bluevalueplus",
+      "network": "in",
+      "field": "Hospital Inpatient Cost Per Admission",
+      "expect": {
+        "raw": "25% Coinsurance",
+        "details": "after $250/$500 facility deductible"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.25,
+        "deductible": "waived",
+        "sepDeductible": {
+          "amount": 250,
+          "key": "facility"
+        }
+      },
+      "citation": {
+        "document": "2027 CareFirst BlueChoice brochure (RI 73-718)",
+        "page": "71",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-718.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Blue Value Plus: inpatient hospital services cost the facility deductible, then 25% of the plan allowance. The in-network inpatient and outpatient hospital facility deductible ($250 Self Only, $500 Self Plus One and Self and Family; page 70) is paid first; it is modeled at the Self Only amount for every enrollment. The plan has no other medical deductible."
+    },
+    {
+      "planId": "B6::bluevalueplus",
+      "network": "in",
+      "field": "Hospital Stay--Vaginal Birth, Cesarean Birth (Maternity Care)",
+      "expect": {
+        "raw": "25% Coinsurance",
+        "details": "after $250/$500 deductible"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.25,
+        "deductible": "waived",
+        "sepDeductible": {
+          "amount": 250,
+          "key": "facility"
+        }
+      },
+      "citation": {
+        "document": "2027 CareFirst BlueChoice brochure (RI 73-718)",
+        "page": "71",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-718.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Blue Value Plus: maternity hospital services are inpatient hospital services: the facility deductible, then 25% of the plan allowance. The in-network inpatient and outpatient hospital facility deductible ($250 Self Only, $500 Self Plus One and Self and Family; page 70) is paid first; it is modeled at the Self Only amount for every enrollment. The plan has no other medical deductible."
+    },
+    {
+      "planId": "2G::standardoption",
+      "network": "in",
+      "field": "Hospital Inpatient Cost Per Admission",
+      "expect": {
+        "raw": "20% Coinsurance",
+        "details": "after $250/$500 facility deductible"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.2,
+        "deductible": "waived",
+        "sepDeductible": {
+          "amount": 250,
+          "key": "facility"
+        }
+      },
+      "citation": {
+        "document": "2027 CareFirst BlueChoice brochure (RI 73-718)",
+        "page": "71",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-718.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard BlueChoice: inpatient hospital services cost the facility deductible, then 20% of the plan allowance. The in-network inpatient and outpatient hospital facility deductible ($250 Self Only, $500 Self Plus One and Self and Family; page 70) is paid first; it is modeled at the Self Only amount for every enrollment. The plan has no other medical deductible."
+    },
+    {
+      "planId": "2G::standardoption",
+      "network": "in",
+      "field": "Hospital Stay--Vaginal Birth, Cesarean Birth (Maternity Care)",
+      "expect": {
+        "raw": "20% Coinsurance",
+        "details": "after $250/$500 deductible"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.2,
+        "deductible": "waived",
+        "sepDeductible": {
+          "amount": 250,
+          "key": "facility"
+        }
+      },
+      "citation": {
+        "document": "2027 CareFirst BlueChoice brochure (RI 73-718)",
+        "page": "71",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-718.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard BlueChoice: maternity hospital services are inpatient hospital services: the facility deductible, then 20% of the plan allowance. The in-network inpatient and outpatient hospital facility deductible ($250 Self Only, $500 Self Plus One and Self and Family; page 70) is paid first; it is modeled at the Self Only amount for every enrollment. The plan has no other medical deductible."
+    },
+    {
+      "planId": "PS::standardoptioncentral",
+      "network": "in",
+      "field": "Hospital Inpatient Cost Per Admission",
+      "expect": {
+        "raw": "30% Coinsurance",
+        "details": "$2000 maximum"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.3,
+        "maxPerUnit": 2000,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 Presbyterian Health Plan brochure (RI 73-563)",
+        "page": "62",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-563.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option: 30% coinsurance, $2,000 maximum per admission, after the calendar year deductible (inpatient hospital)."
+    },
+    {
+      "planId": "PS::standardoptioncentral",
+      "network": "in",
+      "field": "Doctor Costs for Inpatient Surgery",
+      "expect": {
+        "raw": "30% Coinsurance",
+        "details": "$2000 maximum"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.3,
+        "maxPerUnit": 2000,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 Presbyterian Health Plan brochure (RI 73-563)",
+        "page": "52",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-563.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option: 30% coinsurance, $2,000 maximum per admission, after the calendar year deductible (inpatient surgical procedures)."
+    },
+    {
+      "planId": "PS::standardoptioncentral",
+      "network": "in",
+      "field": "Doctor Costs for Outpatient Surgery",
+      "expect": {
+        "raw": "30% Coinsurance",
+        "details": "$2000 maximum"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.3,
+        "maxPerUnit": 2000,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 Presbyterian Health Plan brochure (RI 73-563)",
+        "page": "52",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-563.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option: outpatient surgical procedures cost 30% coinsurance, $2,000 maximum per surgery, after the calendar year deductible."
+    },
+    {
+      "planId": "W5::highoption",
+      "network": "in",
+      "field": "Hospital Inpatient Cost Per Admission",
+      "expect": {
+        "raw": "$500 Copayment",
+        "details": "$500 per admission is based on inpatient surgery; $100 per visit if performed on an outpatient basis."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 500,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Western Health Advantage brochure (RI 73-936)",
+        "page": "55",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-936.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$500 copay per inpatient admission. There is no calendar year deductible."
+    },
+    {
+      "planId": "W5::highoption",
+      "network": "in",
+      "field": "Doctor Costs for Inpatient Surgery",
+      "expect": {
+        "raw": "$500 Copayment",
+        "details": "$500 per admission is based on inpatient surgery; $100 per visit if performed on an outpatient basis."
+      },
+      "term": {
+        "type": "nothing",
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Western Health Advantage brochure (RI 73-936)",
+        "page": "48",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-936.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Surgeons' charges cost nothing; the $500 per admission is the hospital facility copay (Section 5(c)), so counting it for the surgeon too double-counted it."
+    },
+    {
+      "planId": "W5::highoption",
+      "network": "in",
+      "field": "Doctor Costs for Outpatient Surgery",
+      "expect": {
+        "raw": "$100 Copayment",
+        "details": "Prior authorization required."
+      },
+      "term": {
+        "type": "nothing",
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Western Health Advantage brochure (RI 73-936)",
+        "page": "48",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-936.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Surgeons' charges cost nothing; the $100 is the outpatient facility copay per occurrence (Section 5(c)), so counting it for the surgeon too double-counted it."
+    },
+    {
+      "planId": "25::elevateoption",
+      "network": "in",
+      "field": "Doctor Costs for Inpatient Surgery",
+      "expect": {
+        "raw": "$250 Copayment",
+        "details": "(25% of the Plan allowance, for surgical procedures performed in all other settings. Deductible applies, Self $750, Self Plus One/Self & Family $1,500)"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 250,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 G.E.H.A Indemnity Benefit Plan brochure (RI 71-018)",
+        "page": "53",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-018.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Elevate: $250 copayment (no deductible) per performing surgeon for surgery in an inpatient setting. The 25% after the deductible is for surgery in all other settings."
+    },
+    {
+      "planId": "N4::prosper",
+      "network": "in",
+      "field": "Doctor Costs for Inpatient Surgery",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": "except 20% of our allowance after the deductible for professional services while inpatient or for procedures in a specialist's office"
+      },
+      "term": {
+        "type": "coinsurance",
+        "rate": 0.2,
+        "deductible": "applies"
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Colorado brochure (RI 73-019)",
+        "page": "64",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-019.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Prosper: professional services while inpatient cost 20% of the allowance after the deductible."
+    },
+    {
+      "planId": "65::standardoption",
+      "network": "in",
+      "field": "Doctor Costs for Inpatient Surgery",
+      "expect": {
+        "raw": "Member Pays Nothing",
+        "details": "Nothing, except 10% of our allowance after the deductible for procedures in a specialist's office"
+      },
+      "term": {
+        "type": "nothing",
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Colorado brochure (RI 73-019)",
+        "page": "64",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-019.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option: surgical procedures cost nothing; the 10% after the deductible applies only to procedures in a specialist's office."
     }
   ],
   "familyLimits": [
