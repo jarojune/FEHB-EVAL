@@ -3027,6 +3027,605 @@
       "reviewed": "2026-12-04",
       "reviewer": "Claude Code (AI-assisted)",
       "note": "$100 copay for emergency care as an outpatient at a hospital, including doctor's services. There is no calendar year deductible. The copay is waived if you are admitted directly to the hospital; the estimate assumes the visit does not lead to an admission, which is counted separately."
+    },
+    {
+      "planId": "EA::high",
+      "network": "in",
+      "field": "Physical Therapy",
+      "expect": {
+        "raw": "$60 Copayment",
+        "details": "Limited per member per condition to the number of medically necessary rehabilitation, habilitative, and speech services which are received by the member within the consecutive 62-day period immediately following the first date that the member begins such services."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 60
+      },
+      "citation": {
+        "document": "2027 Capital Health Plan brochure (RI 73-197)",
+        "page": "38",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-197.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$60 per specialist visit. Coverage is limited per condition to visits within the 62 consecutive days after therapy begins; the estimate counts visits per year and does not apply this window, which a typical course of therapy fits within."
+    },
+    {
+      "planId": "EA::high",
+      "network": "in",
+      "field": "Occupational Therapy",
+      "expect": {
+        "raw": "$60 Copayment",
+        "details": "Limited per member per condition to the number of medically necessary rehabilitation, habilitative, and speech services which are received by the member within the consecutive 62-day period immediately following the first date that the member begins such services."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 60
+      },
+      "citation": {
+        "document": "2027 Capital Health Plan brochure (RI 73-197)",
+        "page": "38",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-197.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$60 per specialist visit. Coverage is limited per condition to visits within the 62 consecutive days after therapy begins; the estimate counts visits per year and does not apply this window, which a typical course of therapy fits within."
+    },
+    {
+      "planId": "EA::high",
+      "network": "in",
+      "field": "Speech Therapy",
+      "expect": {
+        "raw": "$60 Copayment",
+        "details": "Limited per member per condition to the number of medically necessary rehabilitation, habilitative, and speech services which are received by the member within the consecutive 62-day period immediately following the first date that the member begins such services."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 60
+      },
+      "citation": {
+        "document": "2027 Capital Health Plan brochure (RI 73-197)",
+        "page": "38",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-197.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$60 per specialist visit. Coverage is limited per condition to visits within the 62 consecutive days after therapy begins; the estimate counts visits per year and does not apply this window, which a typical course of therapy fits within."
+    },
+    {
+      "planId": "PT::prosper",
+      "network": "in",
+      "field": "Physical Therapy",
+      "expect": {
+        "raw": "$15 Copayment",
+        "details": "$7 per primary care group office visit $40 per specialty care individual and $20 per specialty care"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 15,
+        "limit": {
+          "units": 60,
+          "group": "occupationalTherapy+physicalTherapy+speechTherapy"
+        }
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Washington Core brochure (RI 73-012)",
+        "page": "45",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-012.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Prosper: $15 per primary care individual office visit ($7 group). The brochure also lists $40 per specialty care individual visit ($20 group) and does not say which applies to a therapist; the workbook's primary care amount is used, as for the other Kaiser Washington options. Physical, occupational and speech therapy share up to 60 visits per condition per calendar year; the estimate applies 60 per person per year."
+    },
+    {
+      "planId": "54::highoption",
+      "network": "in",
+      "field": "Physical Therapy",
+      "expect": {
+        "raw": "$25 Copayment",
+        "details": "$12 per primary care group office visit (nothing for children through age 17)"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 25,
+        "limit": {
+          "units": 60,
+          "group": "occupationalTherapy+physicalTherapy+speechTherapy"
+        }
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Washington Core brochure (RI 73-012)",
+        "page": "45",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-012.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High Option: $25 per individual office visit ($12 group). Physical, occupational and speech therapy share up to 60 visits per condition per calendar year; the estimate applies 60 per person per year."
+    },
+    {
+      "planId": "54::standardoption",
+      "network": "in",
+      "field": "Physical Therapy",
+      "expect": {
+        "raw": "$30 Copayment",
+        "details": "$15 per primary care group office visit (nothing for children through age 17) $35 per specialty care"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 30,
+        "limit": {
+          "units": 60,
+          "group": "occupationalTherapy+physicalTherapy+speechTherapy"
+        }
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Washington Core brochure (RI 73-012)",
+        "page": "45",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-012.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option: $30 per primary care individual office visit ($15 group; nothing for children through age 17). The brochure also lists $35 per specialty care individual visit; the workbook's primary care amount is used. Physical, occupational and speech therapy share up to 60 visits per condition per calendar year; the estimate applies 60 per person per year."
+    },
+    {
+      "planId": "PT::prosper",
+      "network": "in",
+      "field": "Occupational Therapy",
+      "expect": {
+        "raw": "$15 Copayment",
+        "details": "$7 per primary care group office visit $40 per specialty care individual and $20 per specialty care"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 15,
+        "limit": {
+          "units": 60,
+          "group": "occupationalTherapy+physicalTherapy+speechTherapy"
+        }
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Washington Core brochure (RI 73-012)",
+        "page": "45",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-012.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Prosper: $15 per primary care individual office visit ($7 group). The brochure also lists $40 per specialty care individual visit ($20 group) and does not say which applies to a therapist; the workbook's primary care amount is used, as for the other Kaiser Washington options. Physical, occupational and speech therapy share up to 60 visits per condition per calendar year; the estimate applies 60 per person per year."
+    },
+    {
+      "planId": "54::highoption",
+      "network": "in",
+      "field": "Occupational Therapy",
+      "expect": {
+        "raw": "$25 Copayment",
+        "details": "$12 per primary care group office visit (nothing for children through age 17)"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 25,
+        "limit": {
+          "units": 60,
+          "group": "occupationalTherapy+physicalTherapy+speechTherapy"
+        }
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Washington Core brochure (RI 73-012)",
+        "page": "45",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-012.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High Option: $25 per individual office visit ($12 group). Physical, occupational and speech therapy share up to 60 visits per condition per calendar year; the estimate applies 60 per person per year."
+    },
+    {
+      "planId": "54::standardoption",
+      "network": "in",
+      "field": "Occupational Therapy",
+      "expect": {
+        "raw": "$30 Copayment",
+        "details": "$15 per primary care group office visit (nothing for children through age 17) $35 per specialty care"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 30,
+        "limit": {
+          "units": 60,
+          "group": "occupationalTherapy+physicalTherapy+speechTherapy"
+        }
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Washington Core brochure (RI 73-012)",
+        "page": "45",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-012.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option: $30 per primary care individual office visit ($15 group; nothing for children through age 17). The brochure also lists $35 per specialty care individual visit; the workbook's primary care amount is used. Physical, occupational and speech therapy share up to 60 visits per condition per calendar year; the estimate applies 60 per person per year."
+    },
+    {
+      "planId": "PT::prosper",
+      "network": "in",
+      "field": "Speech Therapy",
+      "expect": {
+        "raw": "$15 Copayment",
+        "details": "$7 per primary care group office visit $40 per specialty care individual and $20 per specialty care"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 15,
+        "limit": {
+          "units": 60,
+          "group": "occupationalTherapy+physicalTherapy+speechTherapy"
+        }
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Washington Core brochure (RI 73-012)",
+        "page": "45",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-012.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Prosper: $15 per primary care individual office visit ($7 group). The brochure also lists $40 per specialty care individual visit ($20 group) and does not say which applies to a therapist; the workbook's primary care amount is used, as for the other Kaiser Washington options. Physical, occupational and speech therapy share up to 60 visits per condition per calendar year; the estimate applies 60 per person per year."
+    },
+    {
+      "planId": "54::highoption",
+      "network": "in",
+      "field": "Speech Therapy",
+      "expect": {
+        "raw": "$25 Copayment",
+        "details": "$12 per primary care group office visit (nothing for children through age 17)"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 25,
+        "limit": {
+          "units": 60,
+          "group": "occupationalTherapy+physicalTherapy+speechTherapy"
+        }
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Washington Core brochure (RI 73-012)",
+        "page": "45",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-012.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High Option: $25 per individual office visit ($12 group). Physical, occupational and speech therapy share up to 60 visits per condition per calendar year; the estimate applies 60 per person per year."
+    },
+    {
+      "planId": "54::standardoption",
+      "network": "in",
+      "field": "Speech Therapy",
+      "expect": {
+        "raw": "$30 Copayment",
+        "details": "$15 per primary care group office visit (nothing for children through age 17) $35 per specialty care"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 30,
+        "limit": {
+          "units": 60,
+          "group": "occupationalTherapy+physicalTherapy+speechTherapy"
+        }
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Washington Core brochure (RI 73-012)",
+        "page": "45",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-012.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option: $30 per primary care individual office visit ($15 group; nothing for children through age 17). The brochure also lists $35 per specialty care individual visit; the workbook's primary care amount is used. Physical, occupational and speech therapy share up to 60 visits per condition per calendar year; the estimate applies 60 per person per year."
+    },
+    {
+      "planId": "T7::prosper",
+      "network": "in",
+      "field": "Physical Therapy",
+      "expect": {
+        "raw": "$40 Copayment",
+        "details": "per specialty care office visit"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 40,
+        "limit": {
+          "units": 30
+        }
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Mid-Atlantic States brochure (RI 73-047)",
+        "page": "50",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-047.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Prosper: $40 per specialty care office visit. Up to 30 visits per condition per calendar year for rehabilitative and habilitative physical therapy (habilitative services have no limit); the estimate applies 30 per person per year."
+    },
+    {
+      "planId": "T7::prosper",
+      "network": "in",
+      "field": "Occupational Therapy",
+      "expect": {
+        "raw": "$40 Copayment",
+        "details": "per specialty care office"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 40,
+        "limit": {
+          "units": 30
+        }
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Mid-Atlantic States brochure (RI 73-047)",
+        "page": "50",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-047.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Prosper: $40 per specialty care office visit. Up to 30 visits per condition per calendar year for rehabilitative and habilitative occupational therapy (habilitative services have no limit); the estimate applies 30 per person per year."
+    },
+    {
+      "planId": "T7::prosper",
+      "network": "in",
+      "field": "Speech Therapy",
+      "expect": {
+        "raw": "$40 Copayment",
+        "details": "per specialty care office visit"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 40,
+        "limit": {
+          "units": 30
+        }
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Mid-Atlantic States brochure (RI 73-047)",
+        "page": "50",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-047.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Prosper: $40 per specialty care office visit. Up to 30 visits per condition per calendar year for rehabilitative and habilitative speech therapy (habilitative services have no limit); the estimate applies 30 per person per year."
+    },
+    {
+      "planId": "E3::kaiserpermanentefehbmidatlantichigh",
+      "network": "in",
+      "field": "Physical Therapy",
+      "expect": {
+        "raw": "$20 Copayment",
+        "details": "per specialty care office visit"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 20,
+        "limit": {
+          "units": 30
+        }
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Mid-Atlantic States brochure (RI 73-047)",
+        "page": "50",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-047.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High Option: $20 per specialty care office visit. Up to 30 visits per condition per calendar year for rehabilitative and habilitative physical therapy (habilitative services have no limit); the estimate applies 30 per person per year."
+    },
+    {
+      "planId": "E3::kaiserpermanentefehbmidatlantichigh",
+      "network": "in",
+      "field": "Occupational Therapy",
+      "expect": {
+        "raw": "$20 Copayment",
+        "details": "per specialty care office visit"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 20,
+        "limit": {
+          "units": 30
+        }
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Mid-Atlantic States brochure (RI 73-047)",
+        "page": "50",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-047.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High Option: $20 per specialty care office visit. Up to 30 visits per condition per calendar year for rehabilitative and habilitative occupational therapy (habilitative services have no limit); the estimate applies 30 per person per year."
+    },
+    {
+      "planId": "E3::kaiserpermanentefehbmidatlantichigh",
+      "network": "in",
+      "field": "Speech Therapy",
+      "expect": {
+        "raw": "$20 Copayment",
+        "details": "per specialty care office visit"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 20,
+        "limit": {
+          "units": 30
+        }
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Mid-Atlantic States brochure (RI 73-047)",
+        "page": "50",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-047.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High Option: $20 per specialty care office visit. Up to 30 visits per condition per calendar year for rehabilitative and habilitative speech therapy (habilitative services have no limit); the estimate applies 30 per person per year."
+    },
+    {
+      "planId": "E3::kaiserpermanentefehbmidatlanticstandard",
+      "network": "in",
+      "field": "Physical Therapy",
+      "expect": {
+        "raw": "$30 Copayment",
+        "details": "per specialty care office visit"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 30,
+        "limit": {
+          "units": 30
+        }
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Mid-Atlantic States brochure (RI 73-047)",
+        "page": "50",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-047.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option: $30 per specialty care office visit. Up to 30 visits per condition per calendar year for rehabilitative and habilitative physical therapy (habilitative services have no limit); the estimate applies 30 per person per year."
+    },
+    {
+      "planId": "E3::kaiserpermanentefehbmidatlanticstandard",
+      "network": "in",
+      "field": "Occupational Therapy",
+      "expect": {
+        "raw": "$30 Copayment",
+        "details": "per specialty care office visit"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 30,
+        "limit": {
+          "units": 30
+        }
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Mid-Atlantic States brochure (RI 73-047)",
+        "page": "50",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-047.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option: $30 per specialty care office visit. Up to 30 visits per condition per calendar year for rehabilitative and habilitative occupational therapy (habilitative services have no limit); the estimate applies 30 per person per year."
+    },
+    {
+      "planId": "E3::kaiserpermanentefehbmidatlanticstandard",
+      "network": "in",
+      "field": "Speech Therapy",
+      "expect": {
+        "raw": "$30 Copayment",
+        "details": "per specialty care office visit"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 30,
+        "limit": {
+          "units": 30
+        }
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Mid-Atlantic States brochure (RI 73-047)",
+        "page": "50",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-047.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option: $30 per specialty care office visit. Up to 30 visits per condition per calendar year for rehabilitative and habilitative speech therapy (habilitative services have no limit); the estimate applies 30 per person per year."
+    },
+    {
+      "planId": "JP::highoption",
+      "network": "in",
+      "field": "Physical Therapy",
+      "expect": {
+        "raw": "$40 Copayment",
+        "details": "$40 Specialist Visit;$50 Outpatient Non-Surgical Visit; Limited to 60 Visits Per Calendar Yr combined with Occupational Therapy"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 40,
+        "limit": {
+          "units": 60,
+          "group": "occupationalTherapy+physicalTherapy"
+        }
+      },
+      "citation": {
+        "document": "2027 MD-Individual Practice Association brochure (RI 73-100)",
+        "page": "36",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-100.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$40 per specialist visit; $50 per outpatient non-surgical (hospital) visit. The office amount is used. Physical and occupational therapy share 60 visits per year."
+    },
+    {
+      "planId": "JP::highoption",
+      "network": "in",
+      "field": "Occupational Therapy",
+      "expect": {
+        "raw": "$40 Copayment",
+        "details": "$40 Specialist Visit;$50 Outpatient Non-Surgical Visit; Limited to 60 Visits Per Calendar Yr combined with Physical Therapy"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 40,
+        "limit": {
+          "units": 60,
+          "group": "occupationalTherapy+physicalTherapy"
+        }
+      },
+      "citation": {
+        "document": "2027 MD-Individual Practice Association brochure (RI 73-100)",
+        "page": "36",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-100.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$40 per specialist visit; $50 per outpatient non-surgical (hospital) visit. The office amount is used. Physical and occupational therapy share 60 visits per year."
+    },
+    {
+      "planId": "JP::highoption",
+      "network": "in",
+      "field": "Speech Therapy",
+      "expect": {
+        "raw": "$40 Copayment",
+        "details": "$40 Specialist Visit;$50 Outpatient Non-Surgical Visit; Limited to 60 Visits Per Calendar Year"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 40,
+        "limit": {
+          "units": 60
+        }
+      },
+      "citation": {
+        "document": "2027 MD-Individual Practice Association brochure (RI 73-100)",
+        "page": "37",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-100.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$40 per specialist visit; $50 per outpatient non-surgical (hospital) visit. The office amount is used. Up to 60 speech therapy visits per year."
+    },
+    {
+      "planId": "JK::standardoption",
+      "network": "in",
+      "field": "Speech Therapy",
+      "expect": {
+        "raw": "$15 Copayment",
+        "details": "per office visit, $0 for home or hospital visits."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 15
+      },
+      "citation": {
+        "document": "2027 TakeCare Insurance Company brochure (RI 73-776)",
+        "page": "46",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-776.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option: $15 per office visit, nothing for home visits or during a covered inpatient admission. Visits are unlimited."
     }
   ],
   "familyLimits": [
