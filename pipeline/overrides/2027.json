@@ -2873,6 +2873,160 @@
       "reviewed": "2026-12-04",
       "reviewer": "Claude Code (AI-assisted)",
       "note": "$500 copay for inpatient services billed by a hospital or other covered facility. There is no calendar year deductible. The brochure lists residential treatment with other approved outpatient programs at no cost, not the workbook's $250 per admission; the estimate models a hospital stay."
+    },
+    {
+      "planId": "11::basicoption",
+      "network": "in",
+      "field": "Emergency Care",
+      "expect": {
+        "raw": "$500 Copayment",
+        "details": "Per day per facility, nothing for professional services."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 500,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Blue Cross and Blue Shield Service Benefit Plan brochure (RI 71-005)",
+        "page": "90",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/71-005.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Basic Option: $500 copayment per day per facility for a Preferred emergency room; nothing for professional services. An emergency room visit is one day, so the estimate charges $500 per visit. The copay is waived if you are admitted directly to the hospital; the estimate assumes the visit does not lead to an admission, which is counted separately."
+    },
+    {
+      "planId": "54::standardoption",
+      "network": "in",
+      "field": "Emergency Care",
+      "expect": {
+        "raw": "$175 Copayment",
+        "details": "per member per visit"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 175,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Washington Core brochure (RI 73-012)",
+        "page": "66",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-012.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option: $175 per member per visit at a Plan or Plan-designated emergency department. Only the Prosper option charges after the deductible. The copay is waived if you are admitted directly to the hospital; the estimate assumes the visit does not lead to an admission, which is counted separately."
+    },
+    {
+      "planId": "UX::basicoption",
+      "network": "in",
+      "field": "Emergency Care",
+      "expect": {
+        "raw": "$355 Copayment",
+        "details": "Medical/ Accident al Emerge ncy waives to Network level ER copay waived if admitted"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 355,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Medical Mutual of Ohio brochure (RI 73-017)",
+        "page": "58",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-017.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Basic Option: $355 per visit for outpatient emergency care, including physicians' services, with no deductible (the brochure marks \"after deductible\" where it applies). The copay is waived if you are admitted directly to the hospital; the estimate assumes the visit does not lead to an admission, which is counted separately."
+    },
+    {
+      "planId": "64::standardoption",
+      "network": "in",
+      "field": "Emergency Care",
+      "expect": {
+        "raw": "$355 Copayment",
+        "details": "Medical/ Accident al Emerge ncy waives to Network level ER copay waived if admitted"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 355,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Medical Mutual of Ohio brochure (RI 73-017)",
+        "page": "58",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-017.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option: $355 per visit for outpatient emergency care, including physicians' services, with no deductible (the brochure marks \"after deductible\" where it applies). The copay is waived if you are admitted directly to the hospital; the estimate assumes the visit does not lead to an admission, which is counted separately."
+    },
+    {
+      "planId": "DH::highoption",
+      "network": "in",
+      "field": "Emergency Care",
+      "expect": {
+        "raw": "$150 Copayment",
+        "details": "$20 Copayment for Primary Care, $35 Copay for Specialist at Providers Office or Urgent Care Facility, $150 copayment for hospital"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 150,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 QualChoice brochure (RI 73-860)",
+        "page": "57",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-860.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High Option: $150 copayment (no deductible) for emergency care as an outpatient at a hospital, including physician services. The office and urgent care copays in the workbook's details are separate services. The copay is waived if you are admitted directly to the hospital; the estimate assumes the visit does not lead to an admission, which is counted separately."
+    },
+    {
+      "planId": "DH::standardoption",
+      "network": "in",
+      "field": "Emergency Care",
+      "expect": {
+        "raw": "$150 Copayment",
+        "details": "$150 Copayment at hospital, $20 copayment at primary care, $40 at specialist office"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 150,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 QualChoice brochure (RI 73-860)",
+        "page": "57",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-860.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option: $150 copayment for emergency care as an outpatient at a hospital, including physician services; the Standard Option has no deductible. The office copays in the workbook's details are separate services. The copay is waived if you are admitted directly to the hospital; the estimate assumes the visit does not lead to an admission, which is counted separately."
+    },
+    {
+      "planId": "W5::highoption",
+      "network": "in",
+      "field": "Emergency Care",
+      "expect": {
+        "raw": "$100 Copayment",
+        "details": "Copay waived if admitted. Follow-up care for an out-of-area emergency and/or urgent care service needs to be obtained by a WHA in-network provider."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 100,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Western Health Advantage brochure (RI 73-936)",
+        "page": "59",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-936.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$100 copay for emergency care as an outpatient at a hospital, including doctor's services. There is no calendar year deductible. The copay is waived if you are admitted directly to the hospital; the estimate assumes the visit does not lead to an admission, which is counted separately."
     }
   ],
   "familyLimits": [
