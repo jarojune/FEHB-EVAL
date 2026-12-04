@@ -2807,6 +2807,72 @@
       "reviewed": "2026-12-04",
       "reviewer": "Claude Code (AI-assisted)",
       "note": "Standard BlueChoice: $100 copay at a freestanding or ambulatory surgical center; at an outpatient hospital (surgical), the $250 facility deductible, then $150. Lower-cost site assumed (methodology §7.1). The workbook's $50 is the specialist's professional copay."
+    },
+    {
+      "planId": "NZ::highoption",
+      "network": "in",
+      "field": "Inpatient Hospital (Mental Health and Substance Use Disorder Services)",
+      "expect": {
+        "raw": "$400 Copayment",
+        "details": "$100 per stay psychiatric and substance use disorder care in a residential treatment center"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 400,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Fresno California brochure (RI 73-889)",
+        "page": "79",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-889.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "High Option: $400 per admission for inpatient psychiatric and substance use disorder care, with no deductible (only Prosper's applies). Residential treatment centers cost $100 per stay; the estimate models a hospital stay."
+    },
+    {
+      "planId": "NZ::standardoption",
+      "network": "in",
+      "field": "Inpatient Hospital (Mental Health and Substance Use Disorder Services)",
+      "expect": {
+        "raw": "$650 Copayment",
+        "details": "$100 per stay Psychiatric and substance use disorder care in a residential treatment center"
+      },
+      "term": {
+        "type": "copay",
+        "amount": 650,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Kaiser Permanente - Fresno California brochure (RI 73-889)",
+        "page": "79",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-889.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "Standard Option: $650 per admission for inpatient psychiatric and substance use disorder care, with no deductible (only Prosper's applies). Residential treatment centers cost $100 per stay; the estimate models a hospital stay."
+    },
+    {
+      "planId": "W5::highoption",
+      "network": "in",
+      "field": "Inpatient Hospital (Mental Health and Substance Use Disorder Services)",
+      "expect": {
+        "raw": "$500 Copayment",
+        "details": "$500 copay for services provided at a participating acute care facility; $250 per admission copay applies for residential treatment center."
+      },
+      "term": {
+        "type": "copay",
+        "amount": 500,
+        "deductible": "waived"
+      },
+      "citation": {
+        "document": "2027 Western Health Advantage brochure (RI 73-936)",
+        "page": "61",
+        "url": "https://www.opm.gov/healthcare-insurance/healthcare/plan-information/plans/pdf/2027/brochures/73-936.pdf"
+      },
+      "reviewed": "2026-12-04",
+      "reviewer": "Claude Code (AI-assisted)",
+      "note": "$500 copay for inpatient services billed by a hospital or other covered facility. There is no calendar year deductible. The brochure lists residential treatment with other approved outpatient programs at no cost, not the workbook's $250 per admission; the estimate models a hospital stay."
     }
   ],
   "familyLimits": [
